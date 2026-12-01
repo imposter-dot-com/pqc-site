@@ -58,6 +58,16 @@ Every step has a small diagram built from the real numbers of that run, and ever
 
 ![Attack demo, Act 2](docs/screenshots/attack-act2.png)
 
+### Step-by-step scenes
+
+Both pages play the real run one step at a time, under the key and settings, with Replay step, Pause, speed (1×, 2×, 4×), a clickable step timeline, and a light/dark switch (light by default).
+
+- **Simulator:** one screen tall. The real circuit runs along the top with a playhead on the part that is running. Under it, one chart of the **counting register** changes with every step, using Bob's real key: one bar at 0, spread over every x, each x labelled with its real aˣ mod N (the values repeat every r), one value kept (a comb r apart), the QFT turning the comb into peaks, readings landing on the peaks, then a normal computer turning them into r, p, q, d and the message. Each step has a plain explanation, why it matters and its technical name.
+- **Attack demo:** a strip of isometric blocks shows who in the story the step happens to, and the panel under it shows what that step computes.
+- The scenes are React (`src/components/lesson/`). The attack demo's stat cards use [Glow Card Grid](https://chanhdai.com/components/glow-card-grid) and the "working" text uses [Shimmering Text](https://chanhdai.com/components/shimmering-text), both installed from chanhdai.com with shadcn (`components.json`).
+- The real computation stays in the Svelte code (`src/lib/ui/simulator.ts`, `src/components/Attack.svelte`), which publishes each run to a small shared store (`src/lib/lesson/`) that the scenes read.
+- The site's font is Geist and Geist Mono, bundled locally with Fontsource.
+
 ## How Shor's algorithm breaks RSA, in five lines
 
 1. RSA's public key contains `N = p × q`, two secret primes. Breaking it means finding `p` and `q`.
@@ -82,9 +92,37 @@ Other commands:
 npm run build      # static site in dist/
 npm run preview    # serve the built site
 npm run check      # strict type check of .ts, .svelte and .astro files
-npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 14 style-name checks
+npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 16 style-name checks + 31 Qiskit cross-checks
 npm run test:real  # same protocol with the real ML-KEM-768 + X25519
 ```
+
+### Qiskit (optional, Python)
+
+The simulator page ends with a **Check it with Qiskit** panel. It runs the same attack with IBM's Qiskit on AerSimulator and draws Qiskit's measurements next to the exact chances from this site's own simulator. (They agree to within 10⁻¹⁵; `npm test` checks this.)
+
+- **Server off** (the default, and on a static host): the panel shows Qiskit runs saved in `public/qiskit/`.
+- **Server on:** the panel runs Qiskit live, for any N up to 63.
+
+You need **Python 3.10 or newer**.
+
+```bash
+cd python
+python -m venv .venv
+.venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+
+python server.py                # Flask API on http://localhost:5000, then reload the simulator page
+python shor_qiskit.py 15 7      # one run in the terminal
+python export_results.py        # save runs to public/qiskit/ and pictures for the report to python/output/
+python -m pytest                # 39 tests (also: npm run test:python)
+```
+
+| File | What it does |
+|---|---|
+| `python/shor_qiskit.py` | Shor's circuit in Qiskit: hadamards, controlled "×a^(2^j) mod N", inverse QFT, measure, then continued fractions and gcd. For N = 15 the multiplications are built from SWAP and X gates. For other N each one is a permutation matrix (an "oracle"). |
+| `python/server.py` | Flask API: `GET /api/health`, `POST /api/shor/run {"N", "a", "shots"}` |
+| `python/export_results.py` | Saves runs for the website and the report's circuit and `plot_histogram` pictures |
+| `src/components/QiskitPanel.svelte` | The panel. It looks for the server at `http://localhost:5000` (set `PUBLIC_QISKIT_API` to change it) and falls back to the saved runs |
 
 If `npm run dev` shows a blank page right after you install a new package, stop the server, delete `node_modules/.vite`, and start it again.
 

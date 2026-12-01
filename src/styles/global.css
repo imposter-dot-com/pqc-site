@@ -7,8 +7,8 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme static {
-  --font-sans: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Geist Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-bg: #f6f7f9;
   --color-panel: #ffffff;
@@ -47,6 +47,32 @@
   --color-warn-ink: #8a5a00;
 
   --radius-card: 12px;
+
+  /* things fading in during the live runs */
+  --animate-fade-up: fade-up 0.5s ease-out both;
+  @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+
+/* the colour names the shadcn components use (foreground, muted text, border), and the lesson scenes' own colours.
+   they follow the site's light palette; a scene can switch itself to .lesson-light or .lesson-dark */
+:root, .lesson-light {
+  --foreground: #1c2230; --muted-foreground: #5b6478; --border: #dde1e8;
+  --ls-bg: #ffffff; --ls-scene: #f8f9fb; --ls-ink: #1c2230; --ls-muted: #5b6478; --ls-faint: #9aa3b5;
+  --ls-line: #cfd5df; --ls-floor: rgba(28, 34, 48, 0.06); --ls-card: #ffffff; --ls-card-line: #e2e6ed;
+  --ls-btn: #ffffff; --ls-btn-line: #cfd5df; --ls-btn-hover: #f1f3f6; --ls-accent: #2f5bea; --ls-accent-ink: #ffffff;
+  --ls-cell: #f1f3f6; --ls-cell-on: #e4ebff;
+}
+.lesson-dark {
+  --foreground: #e8eefc; --muted-foreground: #7d89a6; --border: rgba(148, 163, 184, 0.22);
+  --ls-bg: #0a0f1c; --ls-scene: #0d1324; --ls-ink: #e8eefc; --ls-muted: #8a96b3; --ls-faint: #4b5675;
+  --ls-line: rgba(148, 163, 184, 0.35); --ls-floor: rgba(148, 163, 184, 0.07); --ls-card: #111a30; --ls-card-line: rgba(255, 255, 255, 0.09);
+  --ls-btn: rgba(255, 255, 255, 0.06); --ls-btn-line: rgba(255, 255, 255, 0.15); --ls-btn-hover: rgba(255, 255, 255, 0.12); --ls-accent: #3ddcff; --ls-accent-ink: #04121a;
+  --ls-cell: rgba(255, 255, 255, 0.05); --ls-cell-on: rgba(61, 220, 255, 0.16);
+}
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
 }
 
 @layer base {
@@ -84,4 +110,24 @@
   th, td { border-bottom: 1px solid var(--color-line); padding: 7px 10px; text-align: left; }
   th { color: var(--color-muted); font-weight: 600; position: sticky; top: 0; background: var(--color-panel); }
   details summary { cursor: pointer; color: var(--color-muted); font-size: 13px; }
+}
+
+/* the live runs: a finished step's boxes appear one after another, and chart bars grow up from the bottom.
+   (one small rule set, because a plain utility class cannot give each child its own delay) */
+@layer utilities {
+  .stagger > * > * { animation: fade-up 0.45s ease-out both; }
+  .stagger > * > :nth-child(2) { animation-delay: 0.12s; }
+  .stagger > * > :nth-child(3) { animation-delay: 0.24s; }
+  .stagger > * > :nth-child(4) { animation-delay: 0.36s; }
+  .stagger > * > :nth-child(5) { animation-delay: 0.48s; }
+  .stagger > * > :nth-child(6) { animation-delay: 0.6s; }
+  .stagger > * > :nth-child(7) { animation-delay: 0.72s; }
+  .stagger > * > :nth-child(8) { animation-delay: 0.84s; }
+  .stagger > * > :nth-child(n + 9) { animation-delay: 0.96s; }
+  .stagger svg rect { transform-box: fill-box; transform-origin: bottom; animation: grow-up 0.5s ease-out both; }
+}
+@keyframes grow-up { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stagger *, .animate-fade-up { animation: none !important; }
 }

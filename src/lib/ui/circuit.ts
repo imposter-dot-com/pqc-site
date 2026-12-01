@@ -11,7 +11,7 @@ const COUNTING_Y = [44, 84, 150]; // we only draw 3 of the counting wires: q0, q
 
 const STYLE =
   '<style>' +
-  'text{font:15px "Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1c2230}' +
+  'text{font:15px "Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1c2230}' +
   '.lab{fill:#4a5468;font-size:14px}' +
   '.w{stroke:#8d96a6;stroke-width:1.4}' +
   '.gt{font-weight:600;fill:#fff;text-anchor:middle}' +
@@ -25,9 +25,18 @@ function wire(x1: number, y: number, x2: number): string {
   return `<line class="w" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>`;
 }
 
-// t = number of counting qubits
-export function circuitSvg(t: number): string {
+// where each of the four stages sits, left to right
+const STAGE_X: Array<[number, number]> = [[56, 190], [190, 385], [385, 525], [525, WIRE_END]];
+
+// t = number of counting qubits. active = the stage running right now (it gets a highlight), -1 for none
+export function circuitSvg(t: number, active = -1): string {
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Shor order-finding circuit">${STYLE}`;
+
+  // the stage that is running: a soft blue band behind it
+  if (active >= 0 && active < STAGE_X.length) {
+    const [x1, x2] = STAGE_X[active]!;
+    s += `<rect x="${x1 + 2}" y="0" width="${x2 - x1 - 4}" height="${TARGET_Y + 24}" rx="8" fill="#eaf0ff" stroke="#2f5bea" stroke-width="1.5"/>`;
+  }
 
   // headings for the four stages
   const stages: Array<[number, string]> = [
@@ -36,7 +45,9 @@ export function circuitSvg(t: number): string {
     [455, 'QFT'],
     [590, 'Measure'],
   ];
-  for (const [x, label] of stages) s += `<text class="st" x="${x}" y="16">${label}</text>`;
+  stages.forEach(([x, label], i) => {
+    s += `<text class="st" x="${x}" y="16"${i === active ? ' style="fill:#2f5bea;font-weight:700"' : ''}>${label}</text>`;
+  });
 
   // dashed lines between the stages
   for (const x of [190, 385, 525]) {
