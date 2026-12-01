@@ -12,6 +12,7 @@ import { vizStyles } from '../src/styles/attack-viz.ts';
 import { encryptStyles } from '../src/styles/encrypt.ts';
 import { qiskitStyles } from '../src/styles/qiskit.ts';
 import { lessonStyles } from '../src/styles/lesson.ts';
+import { benchmarkStyles } from '../src/styles/benchmark.ts';
 
 // each file, and which style object its "css" refers to
 const files: Array<[string, Record<string, unknown>]> = [
@@ -26,6 +27,7 @@ const files: Array<[string, Record<string, unknown>]> = [
   ['src/components/lesson/parts.tsx', lessonStyles],
   ['src/components/lesson/ShorScene.tsx', lessonStyles],
   ['src/components/lesson/AttackScene.tsx', lessonStyles],
+  ['src/components/Benchmark.svelte', benchmarkStyles],
 ];
 
 const pathExists = (object: unknown, path: string[]): boolean =>
@@ -51,7 +53,7 @@ for (const [file, css] of files) {
 const empty = (object: Record<string, unknown>, prefix = ''): string[] =>
   Object.entries(object).flatMap(([key, value]) =>
     typeof value === 'string' ? (value.trim() ? [] : [prefix + key]) : empty(value as Record<string, unknown>, prefix + key + '.'));
-for (const [name, styles] of Object.entries({ shared, layoutStyles, homeStyles, simulatorStyles, attackStyles, vizStyles, encryptStyles, qiskitStyles, lessonStyles }))
+for (const [name, styles] of Object.entries({ shared, layoutStyles, homeStyles, simulatorStyles, attackStyles, vizStyles, encryptStyles, qiskitStyles, lessonStyles, benchmarkStyles }))
   check(`${name}: no empty style`, empty(styles).length === 0, empty(styles));
 
 done();
