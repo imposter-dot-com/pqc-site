@@ -1,0 +1,7 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Benchmark from '../components/Benchmark.svelte';
+---
+<Layout title="Benchmark" subtitle="Bytes sent and time taken by four key exchanges, measured on your computer." active="/benchmark">
+  <Benchmark client:only="svelte" />
+</Layout>

@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { layoutStyles as css } from '../styles/layout.ts';
 interface Props { title: string; subtitle?: string; active?: string; bare?: boolean }
 const { title, subtitle = '', active = '', bare = false } = Astro.props;
-const links = [['/', 'Home'], ['/simulator', 'Shor simulator'], ['/encrypt', 'Encrypt a file'], ['/attack', 'Attack demo']];
+const links = [['/', 'Home'], ['/simulator', 'Shor simulator'], ['/encrypt', 'Encrypt a file'], ['/attack', 'Attack demo'], ['/benchmark', 'Benchmark']];
 ---
 <!doctype html>
 <html lang="en">

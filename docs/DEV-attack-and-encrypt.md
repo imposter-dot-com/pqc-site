@@ -217,9 +217,7 @@ The project works from start to finish. This is the list of things we did not ge
   Make a second set of keys, try to decrypt, and show the rejection message.
   *Start in:* `src/components/Encrypt.svelte`, using `generateReceiverKeys` and `decryptFile`.
 
-- [ ] **Show more sizes next to the key sizes.**
-  Right now the chart shows only the public keys. Add the ciphertext sizes (X25519 32 bytes, ML-KEM 1,088 bytes, hybrid 1,120 bytes) and an RSA-2048 comparison (294 bytes for the public key, 256 bytes for the ciphertext). It shows that the hybrid's main cost is size, not speed.
-  *Start in:* the size bars in `src/components/Encrypt.svelte`. The bar scale (`maxBar`) must grow to fit the biggest number.
+- [x] **Show more sizes next to the key sizes.** Done on the Benchmark page (`src/components/Benchmark.svelte`, `src/lib/crypto/bench.ts`), which also times every scheme. The Encrypt page links to it.
 
 ### Checks nobody has done yet
 

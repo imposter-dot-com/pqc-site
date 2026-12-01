@@ -10,6 +10,7 @@ import { simulatorStyles } from '../src/styles/simulator.ts';
 import { attackStyles } from '../src/styles/attack.ts';
 import { vizStyles } from '../src/styles/attack-viz.ts';
 import { encryptStyles } from '../src/styles/encrypt.ts';
+import { benchmarkStyles } from '../src/styles/benchmark.ts';
 
 // each file, and which style object its "css" refers to
 const files: Array<[string, Record<string, unknown>]> = [
@@ -20,6 +21,7 @@ const files: Array<[string, Record<string, unknown>]> = [
   ['src/components/Attack.svelte', attackStyles],
   ['src/components/AttackViz.svelte', vizStyles],
   ['src/components/Encrypt.svelte', encryptStyles],
+  ['src/components/Benchmark.svelte', benchmarkStyles],
 ];
 
 const pathExists = (object: unknown, path: string[]): boolean =>
