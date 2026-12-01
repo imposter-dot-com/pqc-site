@@ -49,5 +49,15 @@ export const attackStyles = {
     'max-[900px]:grid-cols-1 [&_label]:mt-0',
   ),
   // the button of the step you are on
-  nextButton: tw(shared.accentBtn, 'mt-3.5 px-7 py-[11px]', 'hover:brightness-[1.07]'),
+  nextButton: tw(shared.accentBtn, 'px-7 py-[11px]', 'hover:brightness-[1.07]'),
+  // the step's two buttons: play everything, or do one step
+  stepButtons: tw('flex flex-wrap gap-2.5', 'mt-3.5'),
+  // the "one step at a time" button
+  oneStep: tw('px-5 py-[11px]'),
+  // "working on it" while the auto run computes a step
+  working: tw('flex items-center gap-2.5', 'mt-3.5', 'text-[15px] font-semibold text-accent'),
+  // the spinning circle next to it
+  spinner: tw('size-4 animate-spin', 'rounded-full border-[2.5px] border-accent-line border-t-accent'),
+  // the dot while the auto run waits to start the next step
+  waitDot: tw('size-2.5 animate-pulse', 'rounded-full bg-accent'),
 };

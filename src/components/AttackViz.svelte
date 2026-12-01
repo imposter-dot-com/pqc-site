@@ -34,7 +34,7 @@
     <div class={css.transferRow}>
       <div class="{css.box} min-w-[96px] {css.kind.plain}">Alice</div>
       <span class={css.arrow}><i class={css.arrowIcon}>→</i></span>
-      <div class={css.wire}>{#each viz.items as item}<span class={css.packet}>{item}</span>{/each}</div>
+      <div class={css.wire}>{#each viz.items as item, i}<span class={css.packet} style="animation: slide-in 0.7s ease-out both; animation-delay: {0.3 + i * 0.3}s">{item}</span>{/each}</div>
       <span class={css.arrow}><i class={css.arrowIcon}>→</i></span>
       <div class="{css.box} min-w-[96px] {css.kind.plain}">Bob</div>
     </div>
@@ -97,7 +97,7 @@
 
 {:else if viz.kind === 'spectrum'}
   <div class={css.column}>
-    {#each [viz.loop, viz.noLoop] as s}
+    {#each [viz.loop, viz.noLoop] as s, chart}
       <div class={css.spectrumCard}>
         <div class={css.spectrumHead}>
           <b class="text-[15px]">{s.title}</b>
@@ -106,7 +106,7 @@
         <svg class={css.spectrumChart} viewBox="0 0 256 64" preserveAspectRatio="none" role="img" aria-label="chance of each measured value">
           <line x1="0" y1="63.5" x2="256" y2="63.5" stroke="#98a1b3" stroke-width="1" vector-effect="non-scaling-stroke" />
           {#each s.blocks as v, i}
-            <rect x={i} y={63 - (v / viz.max) * 58} width="0.85" height={Math.max(0.5, (v / viz.max) * 58)} fill={s.color} />
+            <rect x={i} y={63 - (v / viz.max) * 58} width="0.85" height={Math.max(0.5, (v / viz.max) * 58)} fill={s.color} style="animation-delay: {chart * 1.4 + i * 0.004}s" />
           {/each}
         </svg>
         <div class={css.spectrumAxis}><span>{s.caption}</span><span>measured value k →</span></div>

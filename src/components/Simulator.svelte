@@ -1,55 +1,26 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initSimulator, runMath } from '../lib/ui/simulator.ts';
+  import type { Snippet } from 'svelte';
+  import { initSimulator } from '../lib/ui/simulator.ts';
+  import { shorActions } from '../lib/lesson/shor-lesson.ts';
   import { shared } from '../styles/shared.ts';
   import { simulatorStyles as css } from '../styles/simulator.ts';
+  import QiskitPanel from './QiskitPanel.svelte';
+  // children: the step-by-step scene (React), placed between the settings and the panels
+  let { children }: { children?: Snippet } = $props();
   let more = $state(false);
   let learn = $state(false);
 
-  // the step-by-step guide shows the run one step at a time
-  const STEPS: Array<{ panel: number; tab?: number; title: string; text: string; math?: () => string | null }> = [
-    { panel: 4, title: 'The circuit', text: 'Read it left to right: try every x at once, compute a<sup>x</sup> mod N, spot the pattern with the QFT, then measure.' },
-    { panel: 5, title: 'The pattern', text: 'Keep multiplying by a (mod N) and the remainders loop. The number of steps until you are back at 1 is the loop length, called r.' },
-    { panel: 6, tab: 0, title: 'Try every x', text: 'Every x is equally likely. The quantum computer holds them all at once.' },
-    { panel: 6, tab: 1, title: 'Compute a<sup>x</sup> mod N', text: 'We measure one answer. Only the x values that gave it are left, evenly spaced by r.' },
-    { panel: 6, tab: 2, title: 'The QFT', text: 'The QFT turns that even spacing into tall spikes. The spikes give away r.' },
-    { panel: 6, tab: 3, title: 'Measure', text: 'Each measurement lands near a spike. Noise makes the result blurrier.' },
-    { panel: 7, title: 'Find the period', text: 'Each measurement is a fraction. Simplifying it gives a guess for r. A guess is good if a<sup>r</sup> mod N = 1.', math: () => { const m = runMath(); return m ? `Here r = ${m.r}, so a<sup>${m.r}</sup> mod ${m.N} = 1 with a = ${m.a}. Next we only need half of it: a<sup>${m.half}</sup> mod ${m.N} = ${m.h}.` : null; } },
-    { panel: 8, title: 'Result', text: 'With r we get the two prime factors of N, then the private key. The private key unlocks the secret key, and that key opens the message: RSA is broken.', math: () => { const m = runMath(); return m ? `<b>Half the loop:</b> r = ${m.r}, so a<sup>${m.half}</sup> mod ${m.N} = ${m.h}.<br><b>gcd:</b> gcd(${m.h} − 1, ${m.N}) = ${m.g1} and gcd(${m.h} + 1, ${m.N}) = ${m.g2}, so ${m.N} = ${m.p} × ${m.q}.<br><b>φ:</b> (${m.p} − 1) × (${m.q} − 1) = ${m.p - 1} × ${m.q - 1} = ${m.phi}.<br><b>d:</b> we need ${m.e} × d to leave remainder 1 after dividing by ${m.phi}. The numbers that leave remainder 1 are ${m.remainderOne} (start at 1 and add ${m.phi} each time). The first one that ${m.e} divides evenly is ${m.e * m.d}, and ${m.e * m.d} ÷ ${m.e} = ${m.d}, so d = ${m.d}. (Check: ${m.e} × ${m.d} = ${m.e * m.d} = ${Math.floor((m.e * m.d) / m.phi)} × ${m.phi} + 1.)<br><b>Unlock:</b> each number c of the locked key becomes c<sup>${m.d}</sup> mod ${m.N}.` : null; } },
-  ];
   function closeLearn(): void { learn = false; try { localStorage.setItem('shorIntroSeen', '1'); } catch {
       // storage can be blocked, that's ok
     } }
-  let walk = $state(false);
-  let step = $state(0);
-  const shown = (n: number): boolean => STEPS.findIndex(s => s.panel === n) <= step;
-  const isCurrent = (n: number): boolean => walk && shown(n) && STEPS[step]!.panel === n;
-  // while the guide is open, later panels are faded and the current one is outlined
-  const st = (n: number): string => !walk ? '' : !shown(n) ? css.guidePending : isCurrent(n) ? css.guideCurrent : '';
-  function goTo(i: number): void {
-    step = Math.max(0, Math.min(STEPS.length - 1, i));
-    const t = STEPS[step]!.tab;
-    if (t !== undefined) (document.querySelectorAll('#tabs button')[t] as HTMLButtonElement | undefined)?.click();
-    requestAnimationFrame(() => document.querySelector('[data-current]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-  }
-  function onKey(e: KeyboardEvent): void {
-    if (!walk || (e.target as HTMLElement).closest('input,select,textarea')) return;
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(step + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(step - 1); }
-  }
 
   onMount(() => {
     initSimulator();
     try { if (!localStorage.getItem('shorIntroSeen')) learn = true; } catch {
       // storage can be blocked, that's ok
     }
-    const go = document.getElementById('go')!;
-    go.addEventListener('click', () => { walk = true; goTo(0); });
-    const reset = () => { walk = false; };
-    for (const id of ['preset', 'cp', 'cq', 'msg', 'aSel', 'simMode', 'noisePreset', 'readout', 'gate2']) document.getElementById(id)?.addEventListener('change', reset);
-    window.addEventListener('keydown', onKey);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLearn(); });
-    return () => window.removeEventListener('keydown', onKey);
   });
 </script>
 
@@ -77,7 +48,7 @@
     </div>
 
     <div class={shared.sidePanel}>
-      <div class={css.settingsHead}><h2 class={css.settingsTitle}>Quantum settings</h2><button class={css.runButton} id="go" title="Run the attack"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>Run</button></div>
+      <div class={css.settingsHead}><h2 class={css.settingsTitle}>Quantum settings</h2><button class={css.runButton} id="go" title="Run the attack" onclick={() => { shorActions.run(); document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>Run</button></div>
       <label class={shared.sideLabel} for="simMode">The a<sup>x</sup> mod N step is</label>
       <select id="simMode"><option value="fast">Computed directly (fast)</option><option value="full">Built from gates (slow, N up to 143)</option></select>
       <div class={shared.caption} id="simModeCap">Built from gates, noise can hit the a<sup>x</sup> mod N step too. Computed directly, only the QFT has gate noise.</div>
@@ -98,36 +69,29 @@
     </div>
   </div>
 
+  <!-- the scene that plays the run step by step -->
+  {#if children}<div id="scene" class="scroll-mt-4">{@render children()}</div>{/if}
+
   <!-- the steps of the break, then the outcome -->
   <div class={css.content}>
   <div class={css.quad}>
-    {#if walk}
-      <div class={css.guideBar}>
-        <div class={css.guideInfo}>
-          <div class={css.guideHead}><span>Guide · step {step + 1} of {STEPS.length}</span><button class={css.guideLink} onclick={() => (walk = false)}>Show all</button><small class={css.guideHint}>or use ← →</small></div>
-          <b class={css.guideTitle}>{@html STEPS[step]!.title}</b> <span>{@html STEPS[step]!.text}</span>
-          {#if STEPS[step]!.math?.()}<div class={css.guideMath}>{@html STEPS[step]!.math!()}</div>{/if}
-        </div>
-        <div class={css.guideButtons}><button class={css.guideButton} onclick={() => goTo(step - 1)} disabled={step === 0}>← Back</button><button class={css.guideNext} onclick={() => goTo(step + 1)} disabled={step === STEPS.length - 1}>Next →</button></div>
-      </div>
-    {/if}
-    <div class="{css.widePanel} {st(4)}" data-current={isCurrent(4) ? '' : undefined}>
+    <div class={css.widePanel}>
       <h2 class={shared.panelTitle}><span class={shared.num}>1</span>The quantum circuit</h2>
       <div id="circuit" class={css.circuitSvg}></div>
       <div class={shared.caption} id="circCap"></div>
     </div>
-    <div class="{shared.panel} {st(5)}" data-current={isCurrent(5) ? '' : undefined}>
+    <div class={shared.panel}>
       <h2 class={shared.panelTitle}><span class={shared.num}>2</span>The pattern a<sup>x</sup> mod N repeats</h2>
       <div class={shared.chartFx}><canvas id="fx"></canvas></div>
       <div class={shared.caption} id="fxCap">Press Run to see the period.</div>
     </div>
-    <div class="{shared.panel} {st(6)}" data-current={isCurrent(6) ? '' : undefined}>
+    <div class={shared.panel}>
       <h2 class={shared.panelTitle}><span class={shared.num}>3</span>The counting register</h2>
       <div class={css.tabs} id="tabs"></div>
       <div class={shared.chartHist}><canvas id="hist"></canvas></div>
       <div class={shared.caption} id="histCap"></div>
     </div>
-    <div class="{css.widePanel} {st(7)}" data-current={isCurrent(7) ? '' : undefined}>
+    <div class={css.widePanel}>
       <h2 class={shared.panelTitle}><span class={shared.num}>4</span>Find the period</h2>
       <div class={shared.tableBox}><table id="shotTbl"><thead><tr><th>#</th><th>k</th><th>k / Q</th><th>fractions</th><th>r (guess)</th><th>gate errors</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class={shared.caption}>k = what we measured, r = our guess for the loop length. A guess is good if a<sup>r</sup> mod N = 1. Gate errors = how many gates failed in that shot (only when gate noise is on). We run 12 shots per attempt (10 when the a<sup>x</sup> mod N step is built from gates, which is slower). One shot only hints at r and can be useless or hit by noise, so we repeat it and keep the best valid r.</div>
@@ -135,13 +99,13 @@
   </div>
 
   <div class={css.quad}>
-    <div class="{shared.panel} {st(8)}" data-current={isCurrent(8) ? '' : undefined}>
+    <div class={shared.panel}>
       <h2 class={shared.panelTitle}><span class={shared.num}>5</span>Outcome</h2>
       <div class="{shared.status.base} {shared.status.secure}" id="status">Secure<small class={shared.statusSmall}>No attack run yet.</small></div>
       <label>How Eve gets the message</label>
       <div class={css.message} id="dec">The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.</div>
     </div>
-    <div class="{shared.panel} {st(8)}" data-current={isCurrent(8) ? '' : undefined}>
+    <div class={shared.panel}>
       <h2 class={shared.panelTitle}>Attack summary</h2>
       <div class={css.summaryTiles}>
         <div class={shared.kvCell}><b class={shared.kvLabel}>Base a</b><span class={shared.kvValue} id="kA">-</span></div>
@@ -150,6 +114,7 @@
       </div>
     </div>
   </div>
+  <QiskitPanel />
   </div>
 </main>
 

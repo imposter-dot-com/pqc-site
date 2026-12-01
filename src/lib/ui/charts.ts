@@ -10,7 +10,7 @@ import type { ChartConfiguration, Plugin } from 'chart.js';
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, SubTitle, Tooltip);
 
 // the look shared by every chart
-Chart.defaults.font.family = '"Helvetica Neue",Helvetica,Arial,sans-serif';
+Chart.defaults.font.family = '"Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif';
 Chart.defaults.font.size = 13;
 Chart.defaults.color = '#4a5468';
 Chart.defaults.animation = false; // the guide jumps between steps, so no slow fade-in
@@ -50,6 +50,7 @@ export interface BarChart {
   lines?: number[];                                             // dashed lines, each 0 to 1 along the x axis
   note?: string;                                                // small text in the top right corner
   keepTinyBars?: boolean;                                       // give very short bars a minimum height so they stay visible
+  marks?: number[];                                             // one short dark line per bar, at this height (e.g. the expected value)
 }
 
 export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): void {
@@ -77,7 +78,7 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
         ctx.fillStyle = '#1c2230';
         ctx.font = `${slot >= 26 ? 13 : 11}px ${Chart.defaults.font.family}`;
         bars.forEach((b, i) => {
-          if (b.label) ctx.fillText(b.label, slotX(i), chart.scales.y!.getPixelForValue(b.v) - 5);
+          if (b.label) ctx.fillText(b.label, slotX(i), chart.scales.y!.getPixelForValue(Math.max(b.v, o.marks?.[i] ?? 0)) - 6);
         });
       }
 
@@ -93,6 +94,21 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
           ctx.stroke();
         }
         ctx.setLineDash([]);
+      }
+
+      // a short dark line across each bar, at the height in o.marks
+      if (o.marks) {
+        ctx.strokeStyle = '#1c2230';
+        ctx.lineWidth = 2.5;
+        o.marks.forEach((m, i) => {
+          if (!(m > o.yMax * 0.01)) return; // skip near-zero marks, they would draw a dashed line along the bottom
+          const y = chart.scales.y!.getPixelForValue(m);
+          ctx.beginPath();
+          ctx.moveTo(slotX(i) - slot * 0.42, y);
+          ctx.lineTo(slotX(i) + slot * 0.42, y);
+          ctx.stroke();
+        });
+        ctx.lineWidth = 1;
       }
 
       // brackets above the bars

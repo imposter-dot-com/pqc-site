@@ -1,0 +1,6 @@
+qiskit>=2.0
+qiskit-aer>=0.17
+flask>=3.0
+matplotlib>=3.8
+pylatexenc>=2.10
+pytest>=8.0

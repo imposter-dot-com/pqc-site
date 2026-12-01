@@ -28,37 +28,6 @@ export const simulatorStyles = {
   content: tw('flex flex-col gap-6', 'min-w-0'),
   // the 2 x 2 grid of panels
   quad: tw('grid grid-cols-2 gap-6', 'max-[1100px]:grid-cols-1'),
-  // the guide bar
-  guideBar: tw(
-    'sticky top-3 z-[4] col-span-full flex items-center justify-between gap-5',
-    'px-5 py-3.5',
-    'rounded-card border border-accent-line bg-accent-soft shadow-[0_4px_14px_rgba(47,91,234,.15)]',
-  ),
-  // the text side of the guide bar
-  guideInfo: tw('min-w-0', 'text-[16px] leading-[1.6]'),
-  // the first line of the guide bar
-  guideHead: tw('flex items-center gap-3.5', 'mb-[3px]', 'text-[13px] font-semibold text-accent'),
-  // the "Show all" link
-  guideLink: tw(
-    'p-0',
-    'text-[13px] font-semibold text-accent underline',
-    'border-0 bg-transparent',
-    'hover:bg-transparent',
-  ),
-  // "or use the arrow keys"
-  guideHint: tw('ml-auto', 'text-[13px] font-normal text-muted'),
-  // the title of the current step
-  guideTitle: tw('mr-1', 'text-[17px]'),
-  // the numbers of the current step
-  guideMath: tw(
-    'mt-2 px-3 py-2',
-    'font-mono text-[14px] leading-[1.7]',
-    'rounded-lg border border-accent-line bg-white',
-  ),
-  // the Back and Next buttons
-  guideButtons: tw('flex flex-none gap-2'),
-  // the Back button
-  guideButton: tw('px-[18px] py-[9px]'),
   // the circuit drawing
   circuitSvg: tw('[&_svg]:mx-auto [&_svg]:block [&_svg]:max-h-[340px]'),
   // the tabs of the counting register
@@ -100,12 +69,12 @@ export const simulatorStyles = {
   ),
   // the sentence in the example
   exampleText: tw('mt-2 mb-0', 'leading-[1.55]'),
-  // a panel the guide has not reached yet
-  guidePending: tw('pointer-events-none opacity-[.18] blur-[2px]'),
-  // the panel the guide is on
-  guideCurrent: tw('border-accent! shadow-[0_0_0_3px_var(--color-accent-ring)]!'),
   // the three steps Eve takes
   outcomeSteps: tw('flex flex-col gap-2.5', 'leading-[1.5]'),
+  // one of Eve's steps, fading in as the live run reaches it
+  outcomeStep: tw('animate-fade-up'),
+  // the newest row of the shot table during the live run
+  newRow: tw('bg-accent-soft [&>td]:font-semibold'),
   // the recovered message
   recoveredText: tw('text-[16px] text-bad-ink'),
   // the Run button
@@ -115,7 +84,6 @@ export const simulatorStyles = {
     'py-[7px] pr-4 pl-[13px] text-[14px]',
     'rounded-full shadow-[0_2px_6px_rgba(47,91,234,.3)] hover:brightness-[1.08]',
   ),
-  guideNext: tw(shared.accentBtn, 'px-[18px] py-[9px]'),
   widePanel: tw(shared.panel, 'col-span-full'),
   closeRight: tw(shared.closeBtn, 'top-3 right-4'),
   closeLearn: tw(shared.closeBtn, 'top-2 right-2.5'),

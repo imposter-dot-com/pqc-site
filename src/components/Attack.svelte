@@ -1,5 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import type { Snippet } from 'svelte';
+  // children: the step-by-step scene (React), placed between the setup and the step cards
+  let { children }: { children?: Snippet } = $props();
   import * as S from '../lib/shor/shor-core.ts';
   import { realSuite } from '../lib/crypto/suite.ts';
   import { establish, buildHeader, sealWithKey, openWithKey, parseFile, deriveFileKey, generateReceiverKeys, NONCE_LEN } from '../lib/crypto/hybrid.ts';
@@ -12,6 +15,7 @@
   import { utf8, randomBytes, toHex, equalBytes } from '../lib/crypto/bytes.ts';
   import { shared } from '../styles/shared.ts';
   import { attackStyles as css } from '../styles/attack.ts';
+  import { attackActions, attackLesson } from '../lib/lesson/attack-lesson.ts';
 
   // ---- what alice sends: a text message or a file ----
   let mode = $state<'text' | 'file'>('text');
@@ -28,6 +32,15 @@
   let step = $state(0);          // how many steps are done
   let busy = $state(false);
   let url = $state('');          // download link for a file eve recovered
+
+  // ---- the auto run: one click plays every step in order, pausing on each result ----
+  const SPEEDS = [1, 2, 4];
+  const DWELL = 8;               // seconds to look at a result before the next step starts (at 1x)
+  const WORKING = 1.6;           // the shortest time a step shows "working" (at 1x), so you see it happen
+  let auto = $state(false);
+  let paused = $state(false);
+  let speed = $state(1);
+  let runId = 0;                 // a new auto run (or a reset) makes the old loop stop
 
   // what a finished step shows
   interface Out {
@@ -57,6 +70,7 @@
   let notice = $state('');
 
   function reset(): void {
+    stopAuto();
     step = 0; outs = []; w = {}; notice = '';
     if (url) { URL.revokeObjectURL(url); url = ''; }
   }
@@ -276,8 +290,57 @@
     }
     busy = false;
     await tick();
-    document.querySelector('[data-current], [data-summary]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!auto) document.querySelector('[data-current], [data-summary]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
+
+  // wait `seconds` of play time (paused time doesn't count). false if the run was stopped meanwhile
+  async function playTime(seconds: number, id: number): Promise<boolean> {
+    let waited = 0;
+    while (waited < seconds * 1000) {
+      if (id !== runId || !auto) return false;
+      await sleep(100);
+      if (!paused) waited += 100 * speed;
+    }
+    return id === runId && auto;
+  }
+
+  async function runAll(): Promise<void> {
+    const id = ++runId;
+    auto = true; paused = false; notice = '';
+    document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    while (auto && id === runId && step < STEPS.length) {
+      if (paused) { await sleep(100); continue; }
+      const at = step;
+      // show "working" on the step first, then do the real computation
+      busy = true;
+      await tick();
+      if (!(await playTime(WORKING, id))) { busy = false; return; }
+      busy = false;
+      await runNext();
+      // a step that needs another go (Shor was unlucky) runs again straight away; otherwise look at the result first
+      if (step === at) { if (!(await playTime(0.6, id))) return; continue; }
+      if (step < STEPS.length && !(await playTime(DWELL, id))) return;
+    }
+    if (id === runId) auto = false;
+  }
+  function stopAuto(): void { runId++; auto = false; paused = false; }
+  function togglePause(): void { paused = !paused; }
+  function cycleSpeed(): void { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; }
+
+  // ---- the attack scene on top of the page (src/components/lesson/AttackScene.tsx) draws what happens here ----
+  $effect(() => {
+    attackLesson.set({
+      titles: STEPS.map(x => x.title), step, busy, auto, paused, speed, canStart,
+      outs: $state.snapshot(outs).map(o => (o ? { viz: o.viz, reads: o.reads, retry: o.retry } : undefined)),
+      message: mode === 'text' ? secret : fileName, N: rsa.N,
+    });
+  });
+  attackActions.runAll = () => { void runAll(); };
+  attackActions.next = () => { void runNext(); };
+  attackActions.togglePause = togglePause;
+  attackActions.setSpeed = (x) => { speed = x; };
+  attackActions.stop = stopAuto;
+  attackActions.startOver = startOver;
 </script>
 
 <div class={css.page}>
@@ -307,6 +370,7 @@
     <button onclick={startOver} disabled={step === 0}>Start over</button>
   </div>
   {#if notice}<div class={shared.resultGood}>{notice}</div>{/if}
+  {#if children}<div id="scene" class="scroll-mt-4">{@render children()}</div>{/if}
 
   <div class={css.flow}>
     {#each [1, 2] as act}
@@ -315,7 +379,7 @@
       </div>
       {#each STEPS as s, i}
         {#if s.act === act}
-          <div class="{css.stepCard} {i === step ? css.stepCurrent : css.stepIdle} {i > step ? css.stepTodo : ''}" data-current={i === step ? '' : undefined}>
+          <div class="{css.stepCard} {i === step ? css.stepCurrent : css.stepIdle} {i > step ? css.stepTodo : ''}" data-current={i === step ? '' : undefined} data-done-last={i === step - 1 ? '' : undefined}>
             <span class="{css.stepNumber} {i < step ? css.stepNumberDone : css.stepNumberOpen}">{i < step ? '✓' : i + 1}</span>
             <div class={css.stepBody}>
               <b class="text-[17px]">{s.title}</b>
@@ -323,8 +387,8 @@
 
               {#if i <= step && outs[i]}
                 {@const o = outs[i]!}
-                <div class={css.stepOutput}>
-                  {#if o.viz}<div><AttackViz viz={o.viz} /></div>{/if}
+                <div class="{css.stepOutput} animate-fade-up">
+                  {#if o.viz}<div class="stagger"><AttackViz viz={o.viz} /></div>{/if}
                   <div>{o.note}</div>
                   {#if o.reads}
                     <div>
@@ -337,16 +401,24 @@
               {/if}
 
               {#if i === step}
-                <button class={css.nextButton} onclick={runNext} disabled={busy || !canStart}>
-                  {busy ? 'Working…' : i === 0 ? 'Start' : outs[i]?.retry ? 'Try again' : 'Next step'}
-                </button>
-                {#if !canStart}<p class={shared.caption}>{mode === 'text' ? 'Type a message first.' : 'Choose a file first.'}</p>{/if}
+                {#if auto}
+                  <div class={css.working}>{#if busy}<span class={css.spinner}></span>Working: {s.title.toLowerCase()}…{:else}<span class={css.waitDot}></span>Next step coming up…{/if}</div>
+                {:else}
+                  <div class={css.stepButtons}>
+                    <button class={css.nextButton} onclick={runAll} disabled={busy || !canStart}>{i === 0 ? '▶ Run the whole attack' : '▶ Play the rest'}</button>
+                    <button class={css.oneStep} onclick={runNext} disabled={busy || !canStart}>
+                      {busy ? 'Working…' : outs[i]?.retry ? 'Try again' : i === 0 ? 'One step at a time' : 'Next step only'}
+                    </button>
+                  </div>
+                  {#if !canStart}<p class={shared.caption}>{mode === 'text' ? 'Type a message first.' : 'Choose a file first.'}</p>{/if}
+                {/if}
               {/if}
             </div>
           </div>
         {/if}
       {/each}
     {/each}
+
 
     {#if step >= STEPS.length}
       <div class={shared.panel} data-summary>

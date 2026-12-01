@@ -1,5 +1,25 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "compilerOptions": { "allowImportingTsExtensions": true, "noEmit": true, "lib": ["ES2022", "DOM", "DOM.Iterable"] },
-  "include": [".astro/types.d.ts", "src", "test"]
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    ".astro/types.d.ts",
+    "src",
+    "test"
+  ]
 }
