@@ -22,7 +22,7 @@ export type Viz =
   // step 5: the rsa lock is undone, then aes opens the data
   | { kind: 'unlock'; pairs: Array<[number, number]>; N: number; d: number }
   // step 6: two secrets are mixed into one aes key
-  | { kind: 'mix'; keyHex: string; ctM: number }
+  | { kind: 'mix'; keyHex: string; data: number; ctM: number }   // data: the encrypted data with its 16-byte tag
   // step 8: shor's discrete log breaks the toy elliptic curve
   | {
       kind: 'ecdlp';

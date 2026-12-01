@@ -45,8 +45,14 @@ export const attackStyles = {
   // the key and message panel, with Start over
   setup: tw(
     shared.panel,
-    'grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-5',
+    // items-start keeps the three labels on one line (the switch is taller than the input, so items-end pushed them apart)
+    'grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-5',
     'max-[900px]:grid-cols-1 [&_label]:mt-0',
+  ),
+  // Start over sits on the bottom line of the panel
+  setupButton: tw('self-end', 'max-[900px]:self-start'),
+  // the "What does Alice send?" caption (looks like a label, but labels one group, not one control)
+  setupLabel: tw('block', 'mt-0 mb-[5px]', 'text-[14px] font-medium text-muted'
   ),
   // the button of the step you are on
   nextButton: tw(shared.accentBtn, 'px-7 py-[11px]', 'hover:brightness-[1.07]'),

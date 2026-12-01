@@ -71,19 +71,34 @@ function currentPQ(): number[] {
   return PRESETS[+value]!;
 }
 
-// two different primes whose product is small enough for the simulator
-function validPQ(p: number, q: number): boolean {
-  const bothPrime = S.isPrime(p) && S.isPrime(q);
-  return Number.isInteger(p) && Number.isInteger(q) && p !== q && bothPrime && p * q > 26 && p * q <= 511;
+// why p and q can't be used, or null if they are two different primes whose product is small enough for the simulator
+function pqProblem(p: number, q: number): string | null {
+  if (!Number.isInteger(p) || !Number.isInteger(q)) return 'Enter two whole numbers.';
+  if (!S.isPrime(p)) return `${p} is not a prime.`;
+  if (!S.isPrime(q)) return `${q} is not a prime.`;
+  if (p === q) return 'p and q must be two different primes.';
+  if (p * q < 27) return `N = ${p} × ${q} = ${p * q} is too small. It must be at least 27.`;
+  if (p * q > 511) return `N = ${p} × ${q} = ${p * q} is too big for the simulator. It must be at most 511.`;
+  return null;
 }
 
 function setupKey(): void {
   stopLive();
-  $('customBox').style.display = $<HTMLSelectElement>('preset').value === 'custom' ? 'block' : 'none';
+  const custom = $<HTMLSelectElement>('preset').value === 'custom';
+  $('customBox').style.display = custom ? 'block' : 'none';
   const [p, q] = currentPQ() as [number, number];
+  const problem = pqProblem(p, q);
+  // the note under the custom primes says why Run is disabled, or which N the primes make
+  const note = $('customNote');
+  note.textContent = problem
+    ? `${problem} Run is disabled until the primes are fixed.`
+    : `N = ${p} × ${q} = ${p * q}. Two different primes, N between 27 and 511.`;
+  // swap the colour (both on at once would leave text-muted winning, as it comes later in the css)
+  note.classList.toggle('text-bad-ink', !!problem);
+  note.classList.toggle('text-muted', !problem);
 
-  shorLesson.set({ ready: validPQ(p, q) });
-  if (!validPQ(p, q)) {
+  shorLesson.set({ ready: !problem });
+  if (problem) {
     setText('pubkey', 'invalid primes');
     setText('lockedKey', '-');
     rsa = null;

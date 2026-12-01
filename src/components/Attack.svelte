@@ -174,7 +174,7 @@
     w.ssX = est.ssX; w.ssM = est.ssM; w.pkX = w.hybKeys.pkX; w.realKey = est.key;
     return {
       note: `The same data is encrypted again with AES-256-GCM. This time the key is made from two exchanges mixed together. ML-KEM-768 is the real thing (it adds ${est.ctM.length} bytes to the file). The elliptic-curve half is a toy curve with ${CURVE.n} points standing in for X25519, so our simulator can really attack it, just like the toy RSA key in Act 1.`,
-      viz: { kind: 'mix', keyHex: toHex(est.key).slice(0, 16), ctM: est.ctM.length },
+      viz: { kind: 'mix', keyHex: toHex(est.key).slice(0, 16), data: w.plain!.length + 16, ctM: est.ctM.length },
     };
   }
 
@@ -346,9 +346,9 @@
 <div class={css.page}>
   <div class={css.setup}>
     <div>
-      <label for="mode-text">What does Alice send?</label>
-      <div class={shared.seg}>
-        <button id="mode-text" class={mode === 'text' ? shared.segOn : shared.segBtn} onclick={() => setMode('text')}>Text message</button>
+      <span id="mode-label" class={css.setupLabel}>What does Alice send?</span>
+      <div class={shared.seg} role="group" aria-labelledby="mode-label">
+        <button class={mode === 'text' ? shared.segOn : shared.segBtn} onclick={() => setMode('text')}>Text message</button>
         <button class={mode === 'file' ? shared.segOn : shared.segBtn} onclick={() => setMode('file')}>File</button>
       </div>
     </div>
@@ -367,7 +367,7 @@
         {#each PQ as pair, i}<option value={i}>{pair[0]} × {pair[1]} → N = {pair[0] * pair[1]}</option>{/each}
       </select>
     </div>
-    <button onclick={startOver} disabled={step === 0}>Start over</button>
+    <button class={css.setupButton} onclick={startOver} disabled={step === 0}>Start over</button>
   </div>
   {#if notice}<div class={shared.resultGood}>{notice}</div>{/if}
   {#if children}<div id="scene" class="scroll-mt-4">{@render children()}</div>{/if}
