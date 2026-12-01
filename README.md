@@ -8,13 +8,14 @@ Built with Astro, Svelte, TypeScript, Tailwind CSS and Chart.js. Everything runs
 
 ## What's inside
 
-The site has three pages. Each one answers a different question.
+The site has four pages. Each one answers a different question.
 
 | Page | The question it answers |
 |---|---|
 | **Shor simulator** | *How* does Shor's algorithm break an RSA key? |
 | **Encrypt a file** | *How do we protect* a real file against it? |
 | **Attack demo** | *What does that mean* for data we send today? |
+| **Benchmark** | *What does the protection cost* in bytes and time? |
 
 ### 1. Shor's algorithm simulator
 
@@ -58,6 +59,18 @@ Every step has a small diagram built from the real numbers of that run, and ever
 
 ![Attack demo, Act 2](docs/screenshots/attack-act2.png)
 
+### 4. Benchmark
+
+Measures what each key exchange costs on your device: RSA-2048, X25519, ML-KEM-768 and the X25519 + ML-KEM-768 hybrid.
+
+- **Sizes:** the public key, ciphertext and shared secret of each scheme, measured from a real exchange (RSA-2048 294 + 256 B, X25519 32 + 32 B, ML-KEM-768 1,184 + 1,088 B, hybrid 1,216 + 1,120 B).
+- **Speed:** key generation, encapsulation, decapsulation and a full exchange, timed many times over. It reports the median and the 25th to 75th percentile. Fast operations are timed in batches, because browsers round their clocks.
+- **End to end:** plain X25519 against the hybrid, in bytes sent and time per exchange.
+- **Report:** copy the results as Markdown, together with the CPU, browser and date. Only compare numbers from the same machine.
+- The hybrid row runs the site's own `hybrid.ts` code. RSA uses the browser's native Web Crypto, while X25519 and ML-KEM run in JavaScript, so part of any speed gap comes from the library.
+
+`npm run bench` runs the same measurements in Node and fills in the CPU model by itself (`--quick` for a short run, `--out file.md` to save the report).
+
 ## How Shor's algorithm breaks RSA, in five lines
 
 1. RSA's public key contains `N = p × q`, two secret primes. Breaking it means finding `p` and `q`.
@@ -82,8 +95,9 @@ Other commands:
 npm run build      # static site in dist/
 npm run preview    # serve the built site
 npm run check      # strict type check of .ts, .svelte and .astro files
-npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 14 style-name checks
+npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 15 style-name checks + 14 benchmark checks
 npm run test:real  # same protocol with the real ML-KEM-768 + X25519
+npm run bench      # time RSA-2048, X25519, ML-KEM-768 and the hybrid on this machine (--quick, --out file.md)
 ```
 
 If `npm run dev` shows a blank page right after you install a new package, stop the server, delete `node_modules/.vite`, and start it again.
@@ -92,8 +106,8 @@ If `npm run dev` shows a blank page right after you install a new package, stop 
 
 ```
 src/
-  pages/            the four pages (home, simulator, attack, encrypt)
-  components/       Simulator.svelte, Attack.svelte, AttackViz.svelte, Encrypt.svelte
+  pages/            the five pages (home, simulator, attack, encrypt, benchmark)
+  components/       Simulator.svelte, Attack.svelte, AttackViz.svelte, Encrypt.svelte, Benchmark.svelte
   lib/
     shor/           the algorithm and its simulators
       shor-core.ts    the engine: state vector, QFT, continued fractions, toy RSA
@@ -103,6 +117,7 @@ src/
     crypto/         the encryption side
       hybrid.ts       hybrid key exchange + file format (X25519 + ML-KEM-768 + AES-256-GCM)
       suite.ts        the real crypto libraries (noble)
+      bench.ts        the benchmark: sizes and timings for RSA-2048, X25519, ML-KEM-768 and the hybrid
       toy-ec.ts       the toy elliptic curve that stands in for X25519 in the attack demo
       bytes.ts        small byte helpers
     noise/          real hardware numbers
@@ -120,6 +135,7 @@ src/
     layout.ts, home.ts, simulator.ts, attack.ts, attack-viz.ts, encrypt.ts
                     one file per page or component: every element has a name and a comment
 test/               tests for the simulator and the hybrid protocol (check.ts is the shared test helper)
+scripts/bench.ts    the benchmark from the command line (npm run bench)
 docs/               developer notes and the screenshots above
 ```
 

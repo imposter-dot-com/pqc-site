@@ -121,7 +121,7 @@
           <div class={shared.kvCell}><b class={shared.kvLabel}>X25519 public</b><span class={shared.kvValue}>{keys.pkX.length} B</span></div>
           <div class={shared.kvCell}><b class={shared.kvLabel}>Key generation</b><span class={shared.kvValue}>{keyMs.toFixed(1)} ms</span></div>
         </div>
-        <p class={shared.caption}>The main cost of the hybrid is size, not time.</p>
+        <p class={shared.caption}>The main cost of the hybrid is size, not time. The <a href="/benchmark">benchmark</a> compares it with RSA-2048 and plain X25519.</p>
         <div class={css.subheading}>Public key bundle (first 48 bytes)</div>
         <div class={css.hexBox}>{toHex(publicBundle(keys).slice(0, 48))}...</div>
         {#if keys.pkM.length !== MLKEM_PUBLIC_LEN}<div class={shared.resultFail}>Unexpected ML-KEM public key size.</div>{/if}
