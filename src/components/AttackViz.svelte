@@ -79,7 +79,7 @@
     <span class={css.arrow}><i class={css.arrowIcon}>→</i><small class={css.arrowLabel}>mixed (HKDF-SHA256)</small></span>
     <div class="{css.box} min-w-[84px] {css.kind.key}"><small class={css.label}>AES-256 key</small><span class={css.mono}>{viz.keyHex}…</span></div>
     <span class={css.arrow}><i class={css.arrowIcon}>→</i><small class={css.arrowLabel}>AES-256-GCM</small></span>
-    <div class="{css.box} min-w-[84px] {css.kind.data}"><small class={css.label}>Encrypted file</small>+ ML-KEM part ({viz.ctM} B)</div>
+    <div class="{css.box} min-w-[84px] {css.kind.data}"><small class={css.label}>Encrypted file</small>{viz.data} B data + {viz.ctM} B ML-KEM</div>
   </div>
   <p class={css.note}>The key depends on both secrets. If either one is wrong, the key comes out completely different.</p>
 

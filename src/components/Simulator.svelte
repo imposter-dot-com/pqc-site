@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import { initSimulator } from '../lib/ui/simulator.ts';
   import { shorActions } from '../lib/lesson/shor-lesson.ts';
+  import ErrorCorrection from './ErrorCorrection.svelte';
   import { shared } from '../styles/shared.ts';
   import { simulatorStyles as css } from '../styles/simulator.ts';
   import QiskitPanel from './QiskitPanel.svelte';
@@ -33,8 +34,11 @@
       <label class={shared.sideLabel} for="preset">Primes p &times; q</label>
       <select id="preset"></select>
       <div id="customBox" style="display:none">
-        <div class={shared.row}><input id="cp" type="number" min="2" value="13" aria-label="prime p"><input id="cq" type="number" min="2" value="29" aria-label="prime q"></div>
-        <div class={shared.caption}>Two different primes, N = p&times;q between 27 and 511.</div>
+        <div class={shared.row}>
+          <div><label class={shared.sideLabel} for="cp">Prime p</label><input id="cp" type="number" min="2" value="13"></div>
+          <div><label class={shared.sideLabel} for="cq">Prime q</label><input id="cq" type="number" min="2" value="29"></div>
+        </div>
+        <div class={shared.caption} id="customNote" aria-live="polite">Two different primes, N = p&times;q between 27 and 511.</div>
       </div>
       <div class={shared.row}><div><label class={shared.sideLabel}>Public key</label>
       <div class={shared.monoField} id="pubkey"></div></div>
@@ -105,7 +109,7 @@
       <label>How Eve gets the message</label>
       <div class={css.message} id="dec">The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.</div>
     </div>
-    <div class={shared.panel}>
+    <div class="{shared.panel} self-start">
       <h2 class={shared.panelTitle}>Attack summary</h2>
       <div class={css.summaryTiles}>
         <div class={shared.kvCell}><b class={shared.kvLabel}>Base a</b><span class={shared.kvValue} id="kA">-</span></div>
@@ -135,14 +139,16 @@
     <div class={shared.tableBox}><table id="hwTbl" class={css.hardwareTable}></table></div>
     <p class={css.popupCaption} id="hwNote"></p>
   </div>
+  <ErrorCorrection />
   <div class={shared.modalPanel}>
     <h2 class={shared.panelTitle}>Sources</h2>
     <ol class={css.sources}>
       <li>C. Gidney, <i>How to factor 2048 bit RSA integers with less than a million noisy qubits</i>, 2025. <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2505.15917">arXiv:2505.15917</a></li>
       <li>IBM error rates: the median readout, one-qubit and two-qubit gate errors from the calibration snapshots of IBM Fez and Marrakesh (Heron r2, 26 Feb 2025) and Sherbrooke, Brisbane and Osaka (Eagle, 2025 and 2024). They ship with the <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://github.com/Qiskit/qiskit-ibm-runtime">qiskit-ibm-runtime</a> package (Apache 2.0) as <span class="font-mono">fake_provider/backends/*/props_*.json</span>. We average each chip family. See <span class="font-mono">src/lib/noise/ibm-noise.ts</span> to check them.</li>
-      <li>M. Nielsen and I. Chuang, <i>Quantum Computation and Quantum Information</i>, Cambridge University Press, 2000. A Toffoli gate takes 6 CNOT gates.</li>
+      <li>M. Nielsen and I. Chuang, <i>Quantum Computation and Quantum Information</i>, Cambridge University Press, 2000. A Toffoli gate takes 6 CNOT gates. Section 10.1 explains the bit-flip code in the error-correction panel.</li>
       <li>V. Vedral, A. Barenco and A. Ekert, <i>Quantum networks for elementary arithmetic operations</i>, Physical Review A 54, 147 (1996). <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/quant-ph/9511018">arXiv:quant-ph/9511018</a>. This is the adder our full circuit is built from.</li>
       <li>P. Shor, <i>Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer</i>, SIAM Journal on Computing 26(5), 1997. <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/quant-ph/9508027">arXiv:quant-ph/9508027</a></li>
+      <li>A. Fowler, M. Mariantoni, J. Martinis and A. Cleland, <i>Surface codes: Towards practical large-scale quantum computation</i>, Physical Review A 86, 032324 (2012). <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1208.0928">arXiv:1208.0928</a>. The surface code and its threshold of about 1%.</li>
     </ol>
   </div>
 </section>
