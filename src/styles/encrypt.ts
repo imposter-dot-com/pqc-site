@@ -14,7 +14,8 @@ export const encryptStyles = {
   // a box of hex bytes
   hexBox: tw('p-2.5', 'font-mono text-[14px] break-all', 'rounded-lg bg-panel2'),
   // the "what happened" cards
-  stepGrid: tw('grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3.5'),
+  // (always two columns: there are four steps, so auto-fit left one card alone on the last row)
+  stepGrid: tw('grid grid-cols-2 gap-3.5'),
   // one "what happened" card
   stepCard: tw('px-4 py-3.5', 'rounded-lg bg-panel2'),
   // the name in a step card
@@ -31,7 +32,7 @@ export const encryptStyles = {
   previewText: tw(
     'overflow-auto',
     'max-h-[220px] p-2.5',
-    'font-mono text-[14px] break-all whitespace-pre-wrap',
+    'font-mono text-[14px] wrap-anywhere whitespace-pre-wrap',
     'rounded-lg bg-panel2',
   ),
   // the value of one header field (add a colour)

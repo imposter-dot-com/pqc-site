@@ -66,6 +66,20 @@ import { homeStyles as css } from '../styles/home.ts';
       <p class={css.cardText}>Alice, Bob and Eve: see why traffic recorded today is at risk, and why a hybrid key holds.</p>
       <span class={css.cardLink}>Open demo →</span>
     </a>
+    <a class={css.card} href="/benchmark">
+      <div class={css.art}>
+        <svg class={css.artSvg} viewBox="0 0 360 150" role="img" aria-label="Bars comparing the bytes each key exchange sends">
+          <text x="20" y="28" font-size="12" fill="#344054">RSA-2048</text><rect x="122" y="17" width="50" height="14" rx="3" fill="#98a1b3"/>
+          <text x="20" y="56" font-size="12" fill="#344054">X25519</text><rect x="122" y="45" width="6" height="14" rx="3" fill="#0e8f8a"/>
+          <text x="20" y="84" font-size="12" fill="#344054">ML-KEM-768</text><rect x="122" y="73" width="208" height="14" rx="3" fill="#6d5bd0"/>
+          <text x="20" y="112" font-size="12" fill="#344054">Hybrid</text><rect x="122" y="101" width="214" height="14" rx="3" fill="#2f5bea"/>
+          <text x="20" y="142" font-size="11" fill="#667085">bytes sent per key exchange</text>
+        </svg>
+      </div>
+      <div class={css.cardHead}><h3 class={css.cardTitle}>Benchmark</h3></div>
+      <p class={css.cardText}>Measure what the protection costs on your computer: bytes sent and time for RSA-2048, X25519, ML-KEM-768 and the hybrid.</p>
+      <span class={css.cardLink}>Open benchmark →</span>
+    </a>
   </div>
 
   <p class={css.footnote}>Toy-sized numbers and an unaudited prototype: built for learning, not for real secrets.</p>

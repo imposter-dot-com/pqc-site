@@ -15,8 +15,8 @@ export const homeStyles = {
   title: tw('m-0 mb-3', 'text-[length:clamp(28px,4vw,42px)] leading-[1.12] tracking-[-.02em]'),
   // the sentence under the title
   intro: tw('m-0', 'text-[17px] text-muted'),
-  // the three page cards
-  cards: tw('grid grid-cols-3 gap-6', 'max-[900px]:grid-cols-1'),
+  // the four page cards
+  cards: tw('grid grid-cols-4 gap-6', 'max-[1200px]:grid-cols-2 max-[640px]:grid-cols-1'),
   // one page card (a link)
   card: tw(
     'group flex flex-col',

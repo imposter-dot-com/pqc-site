@@ -33,8 +33,11 @@
       <label class={shared.sideLabel} for="preset">Primes p &times; q</label>
       <select id="preset"></select>
       <div id="customBox" style="display:none">
-        <div class={shared.row}><input id="cp" type="number" min="2" value="13" aria-label="prime p"><input id="cq" type="number" min="2" value="29" aria-label="prime q"></div>
-        <div class={shared.caption}>Two different primes, N = p&times;q between 27 and 511.</div>
+        <div class={shared.row}>
+          <div><label class={shared.sideLabel} for="cp">Prime p</label><input id="cp" type="number" min="2" value="13"></div>
+          <div><label class={shared.sideLabel} for="cq">Prime q</label><input id="cq" type="number" min="2" value="29"></div>
+        </div>
+        <div class={shared.caption} id="customNote" aria-live="polite">Two different primes, N = p&times;q between 27 and 511.</div>
       </div>
       <div class={shared.row}><div><label class={shared.sideLabel}>Public key</label>
       <div class={shared.monoField} id="pubkey"></div></div>
@@ -105,7 +108,7 @@
       <label>How Eve gets the message</label>
       <div class={css.message} id="dec">The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.</div>
     </div>
-    <div class={shared.panel}>
+    <div class="{shared.panel} self-start">
       <h2 class={shared.panelTitle}>Attack summary</h2>
       <div class={css.summaryTiles}>
         <div class={shared.kvCell}><b class={shared.kvLabel}>Base a</b><span class={shared.kvValue} id="kA">-</span></div>
