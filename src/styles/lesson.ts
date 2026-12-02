@@ -67,36 +67,82 @@ export const lessonStyles = {
     'shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors duration-300',
   ),
   // focus mode: the page behind dims and blurs, and the scene floats above it (its place is set in ShorScene.tsx)
-  focusBackdrop: tw('fixed inset-0 z-40', 'bg-black/55 backdrop-blur-[3px]', 'animate-[backdrop-in_200ms_ease-out]'),
-  focusShell: tw('fixed z-50', 'shadow-[0_24px_64px_rgba(0,0,0,.35)]', 'animate-[focus-in_240ms_cubic-bezier(0.16,1,0.3,1)]'),
+  focusBackdrop: tw(
+    'fixed inset-0 z-40',
+    'bg-black/55 backdrop-blur-[3px]',
+    'animate-[backdrop-in_200ms_ease-out]',
+  ),
+  focusShell: tw(
+    'fixed z-50',
+    'shadow-[0_24px_64px_rgba(0,0,0,.35)]',
+    'animate-[focus-in_240ms_cubic-bezier(0.16,1,0.3,1)]',
+  ),
   // the line on top: title and step on the left, controls on the right
   topBar: tw('flex flex-wrap items-center justify-between gap-3'),
   topTitle: tw('m-0', 'text-[18px] font-[650]'),
   topStatus: tw('mt-0.5', 'text-[14px] text-(--ls-muted)'),
   // the circuit with its playhead
-  track: tw('relative h-[156px] w-full flex-none overflow-x-auto overflow-y-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  track: tw(
+    'relative h-[156px] w-full flex-none overflow-x-auto overflow-y-hidden',
+    'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
+  ),
+  // the track and its two "inside the gates" buttons, which open a panel over the chart
+  trackWrap: tw('relative flex flex-none flex-col gap-2'),
+  // the row of buttons
+  insideRow: tw('flex flex-wrap items-center gap-2', 'text-[13px] text-(--ls-muted)'),
+  // one of them (lit when its panel is open)
+  insideButton: tw(
+    'px-2.5 py-1',
+    'text-[13px] font-semibold',
+    'aria-pressed:border-(--ls-accent) aria-pressed:text-(--ls-accent)',
+  ),
+  // the panel that opens over the chart: it scrolls when the gates do not fit
+  insidePanel: tw(
+    'absolute inset-x-0 top-full z-10 mt-2 overflow-auto',
+    'max-h-[min(480px,60svh)] p-4',
+    'flex flex-col gap-3 text-[14px] leading-[1.6] text-(--ls-muted)',
+    'rounded-[12px] bg-(--ls-card) shadow-lg ring-1 ring-(--ls-card-line)',
+    '[&_p]:m-0 [&_svg]:block [&_svg]:max-w-none [&_svg]:shrink-0 [&_svg]:rounded-lg [&_svg]:bg-white',
+  ),
   // the counting register chart, and the panel next to it in the last steps
   chartArea: tw('grid min-h-[260px] flex-1 gap-3', 'max-[900px]:grid-cols-1!'),
-  chartPanel: tw('relative min-h-[260px] min-w-0 overflow-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  chartPanel: tw(
+    'relative min-h-[260px] min-w-0 overflow-hidden',
+    'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
+  ),
   chartNote: tw('absolute top-3 right-4 left-4 z-1', 'text-[14px] text-(--ls-ink)'),
   goal: tw('absolute inset-0 flex flex-col items-center justify-center gap-2.5', 'px-6 text-center'),
-  side: tw('min-w-0 overflow-y-auto', 'rounded-[12px] px-4 py-3.5', 'bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  side: tw(
+    'min-w-0 overflow-y-auto',
+    'rounded-[12px] px-4 py-3.5',
+    'bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
+  ),
   sideTitle: tw('m-0 mb-2.5', 'text-[14px] font-semibold text-(--ls-ink)'),
-  sideRows: tw('grid grid-cols-[minmax(0,130px)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5', '[&_.font-mono]:text-[14px] [&_.font-mono]:leading-[1.6]'),
+  sideRows: tw(
+    'grid grid-cols-[minmax(0,130px)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5',
+    '[&_.font-mono]:text-[14px] [&_.font-mono]:leading-[1.6]',
+  ),
   // the explanation under the chart
-  caption: tw('grid flex-none grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8', 'px-1', 'max-[900px]:grid-cols-1 max-[900px]:gap-2'),
+  caption: tw(
+    'grid flex-none grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8',
+    'px-1',
+    'max-[900px]:grid-cols-1 max-[900px]:gap-2',
+  ),
   captionTitle: tw('m-0 mb-1', 'text-[18px] font-[650]'),
   captionText: tw('m-0', 'text-[15px] leading-[1.55] text-(--ls-muted)'),
   // under the picture: why the step matters, and its technical name
   explain: tw(
     'grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-6',
-    'mt-5 pt-4 border-t border-(--ls-card-line)',
+    'mt-5 border-t border-(--ls-card-line) pt-4',
     'max-[800px]:grid-cols-1 max-[800px]:gap-3',
   ),
   explainLabel: tw('mb-1', 'text-[13px] font-semibold text-(--ls-ink)'),
   explainText: tw('m-0', 'text-[15px] leading-[1.6] text-(--ls-muted)'),
   // a plain label next to a line of maths (in the last step)
-  labelled: tw('grid grid-cols-[minmax(0,200px)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5', 'max-[700px]:grid-cols-1'),
+  labelled: tw(
+    'grid grid-cols-[minmax(0,200px)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5',
+    'max-[700px]:grid-cols-1',
+  ),
   lineLabel: tw('text-[14px] text-(--ls-muted)'),
   // plain monospace maths lines
   math: tw('font-mono text-[15px] leading-[1.9]'),
@@ -127,12 +173,31 @@ export const lessonStyles = {
   button: tw(buttonShape, buttonSize.md, lsPlain),
   small: tw(buttonShape, buttonSize.sm, lsPlain),
   icon: tw(buttonShape, buttonSize.icon, lsPlain),
-  primary: tw(buttonShape, buttonSize.md, 'border border-(--ls-accent) bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110'),
+  primary: tw(
+    buttonShape,
+    buttonSize.md,
+    'border border-(--ls-accent) bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110',
+  ),
   // the player: back, play / pause, next, end and speed in one 40 px box, like a video player
-  player: tw('inline-flex h-10 items-center gap-0.5', 'rounded-lg border border-(--ls-btn-line) bg-(--ls-btn) p-[3px]'),
-  playerIcon: tw(buttonShape, 'size-8 rounded-md p-0', 'border-0 bg-transparent text-(--ls-ink) hover:bg-(--ls-btn-hover)'),
-  playerPlay: tw(buttonShape, 'size-8 rounded-md p-0', 'border-0 bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110'),
-  playerSpeed: tw(buttonShape, 'h-8 min-w-10 rounded-md px-2', 'border-0 bg-transparent font-mono text-[13px] text-(--ls-muted) hover:bg-(--ls-btn-hover) hover:text-(--ls-ink)'),
+  player: tw(
+    'inline-flex h-10 items-center gap-0.5',
+    'rounded-lg border border-(--ls-btn-line) bg-(--ls-btn) p-[3px]',
+  ),
+  playerIcon: tw(
+    buttonShape,
+    'size-8 rounded-md p-0',
+    'border-0 bg-transparent text-(--ls-ink) hover:bg-(--ls-btn-hover)',
+  ),
+  playerPlay: tw(
+    buttonShape,
+    'size-8 rounded-md p-0',
+    'border-0 bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110',
+  ),
+  playerSpeed: tw(
+    buttonShape,
+    'h-8 min-w-10 rounded-md px-2',
+    'border-0 bg-transparent font-mono text-[13px] text-(--ls-muted) hover:bg-(--ls-btn-hover) hover:text-(--ls-ink)',
+  ),
   playerDivider: tw('mx-1 h-5 w-px', 'bg-(--ls-btn-line)'),
   // the step timeline at the bottom
   timeline: tw('mt-4 rounded-[12px] px-4 pt-3 pb-2', 'bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),

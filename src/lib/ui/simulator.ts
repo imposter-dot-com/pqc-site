@@ -144,9 +144,24 @@ function encryptMsg(): void {
   sealed = mixWithKey(numbers, symKey);
 }
 
+// whether the circuit is drawn with its real gates (the button above it)
+let fullCircuit = false;
+let lastCircuit: { t: number; n: number; N: number; a: number | null; active: number } | null = null;
+
 function showCircuit(t: number, n: number, N: number, a: number | null, active = -1): void {
-  $('circuit').innerHTML = circuitSvg(t, active);
-  $('circCap').innerHTML = circuitCaption(t, n, N, a);
+  lastCircuit = { t, n, N, a, active };
+  $('circuit').className = fullCircuit ? css.circuitSvgOpen : css.circuitSvg;
+  $('circuit').innerHTML = circuitSvg(t, active, fullCircuit, n);
+  $('circCap').innerHTML = circuitCaption(t, n, N, a, fullCircuit);
+  $('expand').setAttribute('aria-pressed', String(fullCircuit));
+}
+
+// the button that opens the full circuit
+function wireExpandButton(): void {
+  $('expand').addEventListener('click', () => {
+    fullCircuit = !fullCircuit;
+    if (lastCircuit) showCircuit(lastCircuit.t, lastCircuit.n, lastCircuit.N, lastCircuit.a, lastCircuit.active);
+  });
 }
 
 // ---- the loop explorer (panel 2) ----
@@ -935,6 +950,7 @@ function showHardwareEstimate(t: number, N: number): void {
 // ---- hooking everything up ----
 
 export function initSimulator(): void {
+  wireExpandButton();
   shorActions.run = startLive;
   shorActions.pause = () => shorLesson.set({ paused: true });
   shorActions.resume = () => shorLesson.set({ paused: false });
