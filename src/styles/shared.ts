@@ -14,7 +14,28 @@ const selectedButton = tw(
   'text-accent',
   'shadow-[0_1px_3px_rgba(16,24,40,.12)]',
 );
-const accentButton = tw('border-accent bg-accent hover:bg-accent', 'text-white');
+// ---- buttons: one shape for the whole site ----
+// every button is built from these: the same corners, weight and icon gap, in two heights (40 px and 32 px).
+// radius, border and padding are never set twice on one button, so no two classes fight over them.
+// the lesson scenes (lesson.ts) use the same shape and sizes, with their own light / dark colours
+export const buttonShape = tw(
+  'inline-flex items-center justify-center gap-2',
+  'font-semibold leading-none whitespace-nowrap',
+  'transition-[background-color,filter,color] duration-100',
+  'disabled:cursor-default disabled:opacity-50',
+);
+export const buttonSize = {
+  md: tw('h-10 rounded-lg px-4', 'text-[15px]'),
+  sm: tw('h-8 rounded-lg px-3', 'text-[14px]'),
+  icon: tw('size-10 rounded-lg p-0', 'text-[20px]'),
+};
+const plainColours = tw('border border-edge2 bg-white text-ink hover:bg-panel2');
+const button = {
+  primary: tw(buttonShape, buttonSize.md, 'border border-accent bg-accent text-white hover:bg-accent hover:brightness-[1.07]'), // the main action: Run, Encrypt
+  secondary: tw(buttonShape, buttonSize.md, plainColours), // every other action
+  small: tw(buttonShape, buttonSize.sm, plainColours),     // a small choice (presets)
+  icon: tw(buttonShape, buttonSize.icon, plainColours),    // a single symbol (−, +)
+};
 const chart = tw('relative', 'rounded-lg border border-line bg-white p-2');
 const readsBox = tw('rounded-lg px-3.5 py-3', 'text-[16px] leading-[1.5] [word-break:break-word]');
 const resultBox = tw('mt-2.5 rounded-lg px-3 py-2.5', 'font-semibold');
@@ -57,9 +78,8 @@ export const shared = {
     'rounded-full bg-accent',
   ),
 
-  // buttons (a plain <button> has base styles, these add to it)
-  accentBtn: accentButton,
-  primary: tw(accentButton, 'w-full p-3', 'hover:brightness-[1.07]'),
+  // buttons: button.primary, .secondary, .small, .icon (see the top of this file)
+  button,
   pill: tw(
     'inline-block whitespace-nowrap',
     'px-2 py-px',

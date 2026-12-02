@@ -1,8 +1,9 @@
 // the ui of the shor simulator. it runs shor from shor-core.ts and shows the result on the page.
 // the chart drawing is in charts.ts and the circuit drawing is in circuit.ts.
 import * as S from '../shor/shor-core.ts';
-import type { Attempt, ShorResult, RSAKey } from '../shor/shor-core.ts';
-import { COLORS, barChart, binned, clearCanvas } from './charts.ts';
+import type { Attempt, ShorResult, RSAKey, ShotRecord } from '../shor/shor-core.ts';
+import { barChart, binned, clearCanvas } from './charts.ts';
+import { ANCHOR, LOOP_SHADES, PICKED, READING, RULED_OUT, STAGE } from './palette.ts';
 import type { Bar } from './charts.ts';
 import { circuitCaption, circuitSvg } from './circuit.ts';
 import { shared } from '../../styles/shared.ts';
@@ -21,8 +22,12 @@ const setHtml = (id: string, html: string): void => { if ($(id).dataset.html !==
 
 // the sizes the circuit needs for N: n = the bits in N (the target register), t = 2n counting qubits
 const sizesFor = (N: number): { n: number; t: number } => { const n = S.bitLength(N); return { n, t: 2 * n }; };
-// the base a picked under Advanced settings, or null for Random
-const chosenBase = (): number | null => +$<HTMLSelectElement>('aSel').value || null;
+// the base a from the loop explorer (panel 2). Run starts with it
+let baseA: number | null = null;
+const chosenBase = (): number | null => baseA;
+const fmtN = (n: number): string => n.toLocaleString('en-US');
+// text that changed because of something you did fades in, so you notice it changed
+const flash = (id: string): void => { const el = $(id); el.classList.remove(css.fadeIn); void el.offsetWidth; el.classList.add(css.fadeIn); };
 
 // the prime pairs in the dropdown (p, q)
 const PRESETS: Array<[number, number]> = [[3, 11], [5, 7], [3, 13], [5, 11], [5, 13], [7, 11], [11, 13], [13, 17], [17, 23]];
@@ -46,6 +51,8 @@ let lockedKey: number[] = [];  // that key after RSA encryption: this is what Sh
 let sealed: number[] = [];     // the message locked with the key
 let last: Last | null = null;
 let stageIdx = 0; // which tab of the counting register is open
+let picked: number | null = null;     // the remainder clicked in the loop chart (where it comes up again lights up)
+let pickedShot: number | null = null; // the reading clicked in the readings chart or the table (shown worked out)
 
 // ---- key setup ----
 
@@ -88,18 +95,12 @@ function setupKey(): void {
   $('customBox').style.display = custom ? 'block' : 'none';
   const [p, q] = currentPQ() as [number, number];
   const problem = pqProblem(p, q);
-  // the note under the custom primes says why Run is disabled, or which N the primes make
-  const note = $('customNote');
-  note.textContent = problem
-    ? `${problem} Run is disabled until the primes are fixed.`
-    : `N = ${p} × ${q} = ${p * q}. Two different primes, N between 27 and 511.`;
-  // swap the colour (both on at once would leave text-muted winning, as it comes later in the css)
-  note.classList.toggle('text-bad-ink', !!problem);
-  note.classList.toggle('text-muted', !problem);
+  // the line under the key says why Run is disabled
+  setText('primeErr', problem ? `${problem} Run is disabled until the primes are fixed.` : '');
 
   shorLesson.set({ ready: !problem });
   if (problem) {
-    setText('pubkey', 'invalid primes');
+    setText('pubkey', '-');
     setText('lockedKey', '-');
     rsa = null;
     $<HTMLButtonElement>('go').disabled = true;
@@ -113,14 +114,14 @@ function setupKey(): void {
   setText('privkey', 'hidden');
   makeKey();
   encryptMsg();
-  fillBases();
+  baseA = smallestWorkingBase(rsa.N);
   resetResults();
   setText('rcSim', `${3 * n} qubits as drawn (t=${t}, n=${n}); ${t + 4 * n + 3} for the full gate-level build`);
   showHardwareEstimate(t, rsa.N);
   const full = $<HTMLSelectElement>('simMode');
   full.querySelector<HTMLOptionElement>('option[value="full"]')!.disabled = rsa.N > FULL_MAX_N;
   if (rsa.N > FULL_MAX_N) full.value = 'fast';
-  showCircuit(t, n, rsa.N, null);
+  explore(baseA);
 }
 
 const KEY_LENGTH = 8;
@@ -148,53 +149,77 @@ function showCircuit(t: number, n: number, N: number, a: number | null, active =
   $('circCap').innerHTML = circuitCaption(t, n, N, a);
 }
 
-// the "base a" dropdown (under Advanced settings): every number that shares no factor with N
-function fillBases(): void {
-  if (!rsa) return;
-  const select = $<HTMLSelectElement>('aSel');
-  select.innerHTML = '<option value="0">Random (recommended)</option>';
-  for (let a = 2; a < rsa.N; a++) {
-    if (S.gcd(a, rsa.N) !== 1) continue;
-    const option = document.createElement('option');
-    option.value = String(a);
-    option.textContent = 'a = ' + a;
-    select.appendChild(option);
-  }
+// ---- the loop explorer (panel 2) ----
+// pick a with − and +, see its loop at once, and whether it would crack N. The next Run starts with this a.
+
+// a works when its loop length r is even and halfway round the loop is not N − 1
+function aWorks(a: number, N: number): boolean {
+  const r = S.classicalOrder(a, N);
+  return !!r && r % 2 === 0 && S.modPow(a, r / 2, N) !== N - 1;
+}
+function smallestWorkingBase(N: number): number | null {
+  for (let a = 2; a < N; a++) if (S.gcd(a, N) === 1 && aWorks(a, N)) return a;
+  return null;
+}
+// the next a in that direction that shares no factor with N (one that shares a factor would crack N with no quantum step at all)
+function stepBase(a: number, dir: 1 | -1, N: number): number {
+  for (let b = a + dir; b >= 2 && b <= N - 2; b += dir) if (S.gcd(b, N) === 1) return b;
+  return a;
 }
 
-// show the base a you picked before running: its loop, and whether it can work
-function previewA(): void {
-  if (!rsa) return;
-  stopLive();
-  resetResults();
-  const N = rsa.N;
-  const { n, t } = sizesFor(N);
-  const a = chosenBase();
+// whether this a cracks N, worked out in full
+function verdictFor(a: number, N: number, r: number): { ok: boolean; html: string } {
+  if (r % 2 === 1) return { ok: false, html: `<b>This a can't crack ${N}.</b> Its loop is ${r} steps, an odd number, so there is no halfway point to use. Try another a.` };
+  const h = S.modPow(a, r / 2, N);
+  if (h === N - 1) return { ok: false, html: `<b>This a can't crack ${N}.</b> Halfway round the loop (step ${r / 2}) the remainder is ${h}, which is N − 1. Then gcd(${h - 1}, ${N}) and gcd(${h + 1}, ${N}) only give ${S.gcd(h - 1, N)} and ${S.gcd(h + 1, N)}. Try another a.` };
+  const p = S.gcd(h - 1, N), q = S.gcd(h + 1, N);
+  return { ok: true, html: `<b>This a cracks ${N}.</b> Halfway round the loop (step ${r / 2}) the remainder is ${h}. Then gcd(${h} − 1, ${N}) = ${p} and gcd(${h} + 1, ${N}) = ${q}, so ${N} = ${Math.min(p, q)} × ${Math.max(p, q)}. Here the loop is short enough to walk. For a real key it is far too long, which is why Run hands the job to the quantum computer.` };
+}
 
-  showCircuit(t, n, N, a);
-  if (!a) return;
-
+function showVerdict(a: number, N: number): void {
   const r = S.classicalOrder(a, N);
   if (!r) return;
-  drawPattern(a, N, r);
+  const v = verdictFor(a, N, r);
+  setText('aShow', String(a));
+  $('aVerdict').className = `${css.verdict} ${v.ok ? css.verdictGood : css.verdictBad}`;
+  $('aVerdict').innerHTML = v.html;
+  $('aVerdict').setAttribute('aria-live', 'polite');
+  $('aBadge').className = `${css.badge} ${v.ok ? css.badgeGood : css.badgeBad}`;
+  $('aBadge').textContent = v.ok ? `✓ cracks ${N}` : '✗ won\'t work';
+  $<HTMLButtonElement>('aDown').disabled = stepBase(a, -1, N) === a;
+  $<HTMLButtonElement>('aUp').disabled = stepBase(a, 1, N) === a;
+}
 
-  let verdict = 'This a works. Press Run.';
-  if (r % 2 === 1) verdict = `r = ${r} is odd, so this a will not work. Pick another.`;
-  else if (S.modPow(a, r / 2, N) === N - 1) verdict = 'a<sup>r/2</sup> is −1 mod N, so this a will not work. Pick another.';
-  $('fxCap').innerHTML = `With a = ${a}, the answers repeat every <b>r = ${r}</b> steps. ${verdict}`;
+function explore(a: number | null, animate = false): void {
+  if (!rsa || !a) return;
+  stopLive();
+  resetResults(animate);
+  baseA = a;
+  picked = null;
+  const N = rsa.N;
+  const { n, t } = sizesFor(N);
+  showCircuit(t, n, N, a);
+  const r = S.classicalOrder(a, N);
+  if (r) drawPattern(a, N, r, Infinity, animate);
+  showVerdict(a, N);
+  if (animate) { flash('aVerdict'); flash('fxCap'); }
 }
 
 // ---- running the attack ----
 
-function resetResults(): void {
+// keepPattern: the loop chart stays, so the next drawing can reshape it (the loop explorer)
+function resetResults(keepPattern = false): void {
   last = null;
+  pickedShot = null;
+  setHtml('workBox', WORK_HINT);
   $<HTMLTableElement>('shotTbl').tBodies[0]!.innerHTML = '';
   for (const id of ['kA', 'kR', 'kT']) setText(id, '-');
   setHtml('dec', 'The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.');
-  setStatus('secure', 'Secure', 'No attack run yet.');
-  clearCanvas($<HTMLCanvasElement>('fx'));
+  setStatus('idle', 'Not attacked yet', 'Press Run to watch the attack.');
+  setText('resultMsg', '–');
+  if (!keepPattern) clearCanvas($<HTMLCanvasElement>('fx'));
   clearCanvas($<HTMLCanvasElement>('hist'));
-  setText('fxCap', 'Press Run to start.');
+  setText('fxCap', '');
   setText('histCap', '');
   renderTabs();
 }
@@ -241,9 +266,10 @@ function computeAttack(full: boolean): void {
   const shots = full ? SHOTS_FULL : SHOTS;
   const noise = noiseNow();
 
-  // Random (the default) picks a base that works, so it always shows the whole idea. a base chosen under Advanced settings gets one try only
+  // start with the a from the loop explorer. if it can work, allow two more random bases in case noise spoils it;
+  // if it can't, give it one try so you see it fail
   const userA = chosenBase();
-  const baseA = userA ?? pickWorkingBase(N);
+  const startA = userA ?? pickWorkingBase(N);
 
   // full mode: every gate of the modular exponentiation is run, and each shot can fail anywhere in it
   const circuits = new Map<number, ModExpCircuit>();
@@ -255,7 +281,7 @@ function computeAttack(full: boolean): void {
     : undefined;
 
   // run every shot so you can see the whole spread
-  const res = S.shor(N, { a: baseA, shots, noise, maxTries: userA ? 1 : full ? 3 : 6, stopEarly: false, shot });
+  const res = S.shor(N, { a: startA, shots, noise, maxTries: userA ? (aWorks(userA, N) ? 3 : 1) : full ? 3 : 6, stopEarly: false, shot });
 
   // the last try that used the quantum circuit is the one we draw
   let shown: Attempt | null = null;
@@ -291,6 +317,7 @@ function showOutcome(upto = 3): void {
 function showFinal(): void {
   if (!last) return;
   showCircuit(last.t, last.n, last.N, last.shown?.a ?? null);
+  if (last.shown) { baseA = last.shown.a; showVerdict(baseA, last.N); }
   stageIdx = 3;
   renderViews();
   showTiles();
@@ -322,10 +349,8 @@ function liveSteps(): LiveStep[] {
       render: () => {},
     },
     register(0, 'Superposition', 'Hadamard gates put the counting qubits into every value of x at once. All the bars rise together.', 12),
-    {
-      ...register(1, `Compute a<sup>x</sup> mod N`, `The circuit computes ${a}<sup>x</sup> mod ${N} for every x at once.`, 15),
-      render: p => { drawPattern(a, N, r, Math.ceil(p * patternSteps(r))); renderHist(p); },
-    },
+    // section 1's loop chart stays still during the run: the scene draws the loop, so only one thing moves at a time
+    register(1, `Compute a<sup>x</sup> mod N`, `The circuit computes ${a}<sup>x</sup> mod ${N} for every x at once.`, 15),
     register(1, 'Read the loop register', 'Measuring the target register picks one answer, and only the x values that gave it survive. They are exactly r apart.', 11),
     register(2, 'Quantum Fourier transform', 'The QFT makes the possibilities interfere. The even spacing turns into tall spikes, one every Q / r.', 12),
     {
@@ -401,15 +426,17 @@ function stopLive(): void {
 }
 
 // press Run: compute the attack, then play it back step by step. the Shor scene follows along through shorLesson
-export function startLive(): void {
+// start: jump straight to this step (a step clicked before the run) and stop there
+export function startLive(start = 0): void {
   player?.stop();
   let raf = 0, i = -1, elapsed = 0, stopped = false, lastDraw = 0, prev = 0;
+  let hold = -1; // a step you picked plays once, then stays on screen until you press Play or Next
   let steps: LiveStep[] = [];
   const speed = (): number => shorLesson.get().speed;
   const paused = (): boolean => shorLesson.get().paused;
 
   const finish = (): void => {
-    cancelAnimationFrame(raf); stopped = true; showFinal();
+    cancelAnimationFrame(raf); stopped = true; i = steps.length - 1; showFinal(); // the last step is on screen now, so ← goes to the one before it
     shorLesson.set({ phase: 'done', idx: steps.length - 1, p: 1, paused: false });
   };
   const enter = (j: number): void => {
@@ -427,35 +454,42 @@ export function startLive(): void {
       const p = Math.min(1, elapsed / (step.dur * 0.8));
       if (ts - lastDraw > 45 || p >= 1) { step.render(p); lastDraw = ts; } // the charts below redraw about 20 times a second
       shorLesson.set({ p });
-      if (elapsed >= step.dur) { if (i + 1 < steps.length) enter(i + 1); else { finish(); return; } }
+      if (elapsed >= step.dur) {
+        if (i === hold) { hold = -1; elapsed = step.dur; shorLesson.set({ paused: true }); }
+        else if (i + 1 < steps.length) enter(i + 1);
+        else { finish(); return; }
+      }
     }
     raf = requestAnimationFrame(frame);
   };
-  // jump to step j: draw everything before it finished, then play j from its start
+  // jump to step j: draw everything before it finished, play j from its start, then stop on it
   const goTo = (j: number): void => {
     if (!steps.length) return;
     j = Math.max(0, Math.min(steps.length - 1, j));
     resetLook();
     for (let k = 0; k < j; k++) { steps[k]!.enter?.(); steps[k]!.render(1); }
     if (stopped) { stopped = false; prev = 0; raf = requestAnimationFrame(frame); }
-    shorLesson.set({ phase: 'playing' });
+    hold = j;
+    shorLesson.set({ phase: 'playing', paused: false });
     enter(j);
   };
 
   const begin = (): void => {
     if (stopped || !rsa) return;
     computeAttack(full);
+    $<HTMLButtonElement>('go').disabled = false;
     resetLook();
     steps = liveSteps();
     shorLesson.set({ phase: 'playing', model: shorModel(), steps: steps.map(x => x.title.replace(/<[^>]+>/g, '')), texts: steps.map(x => x.text), idx: 0, p: 0 });
     if (!steps.length) { finish(); return; } // nothing to animate (for example N was even)
-    enter(0);
     raf = requestAnimationFrame(frame);
+    if (start > 0) goTo(start); else enter(0);
   };
 
   // the full circuit takes a moment to compute, so show a message first
   const full = !!rsa && $<HTMLSelectElement>('simMode').value === 'full' && rsa.N <= FULL_MAX_N;
   shorLesson.set({ phase: 'computing', model: null, paused: false });
+  $<HTMLButtonElement>('go').disabled = true;
   setStatus('idle', full ? 'Running the full circuit...' : 'Running...', full ? 'Every gate of the modular exponentiation is simulated, so this takes a few seconds.' : 'Simulating the circuit.');
   setTimeout(begin, 30);
 
@@ -463,16 +497,21 @@ export function startLive(): void {
   shorActions.replay = () => goTo(i);
   shorActions.goTo = goTo;
   shorActions.skip = () => { if (!stopped && steps.length) finish(); };
+  shorActions.back = () => goTo(i - 1);
+  shorActions.next = () => { if (i + 1 < steps.length) goTo(i + 1); else finish(); };
 }
 
 // before playback: clear what the last run drew, but keep the new results
 function resetLook(): void {
   $<HTMLTableElement>('shotTbl').tBodies[0]!.innerHTML = '';
+  pickedShot = null;
+  setHtml('workBox', WORK_HINT);
   for (const id of ['kA', 'kR', 'kT']) setText(id, '-');
   setText('privkey', 'hidden');
   setHtml('dec', 'The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.');
-  setStatus('idle', 'Attack running', 'Watch each step below.');
-  clearCanvas($<HTMLCanvasElement>('fx'));
+  setStatus('idle', 'Attack running', 'Watch it step by step above.');
+  setText('resultMsg', '…');
+  // the loop chart (section 1) is left as it is: it shows the a you picked, and the run redraws it at the end
   clearCanvas($<HTMLCanvasElement>('hist'));
   setText('histCap', '');
 }
@@ -492,8 +531,9 @@ function showBroken(p: number, q: number, upto = 3): void {
   const loop = shown?.r && h !== null ? `the loop is r = ${shown.r}, so ${shown.a}<sup>${shown.r / 2}</sup> mod ${N} = ${h}, and gcd(${h} − 1, ${N}) = ${S.gcd((h - 1 + N) % N, N)}, gcd(${h} + 1, ${N}) = ${S.gcd((h + 1) % N, N)}. So ` : '';
 
   setText('privkey', upto >= 1 ? `d = ${d}` : 'hidden');
-  if (upto >= 3) setStatus('broken', 'Key broken', `We factored N = ${N}, unlocked the key, and read the message. Real keys are far bigger.`);
+  if (upto >= 3) setStatus('broken', 'Key broken', `Shor factored N = ${N}, so Eve rebuilt the private key and read the message. Real keys are far bigger.`);
   else setStatus('idle', 'Breaking the key...', ['Factoring N', 'Unlocking the key with d', 'Reading the message'][upto]!);
+  setText('resultMsg', upto >= 3 ? plain || '(empty message)' : '…');
   // the three steps Eve takes, each with its real numbers (all in decimal)
   const nums = (list: number[]): string => `<span class="${shared.mono}">${list.join(' ')}</span>`;
   const steps = [
@@ -509,15 +549,16 @@ function showHeld(reason: string, userA: number | null, noise: { readout: number
   setText('privkey', 'hidden');
 
   let why = 'Unlucky pick of a. Run again.';
-  if (userA) why = `a = ${userA} does not work for this N. Pick another a, or choose Random.`;
+  if (userA && rsa && !aWorks(userA, rsa.N)) why = `a = ${userA} can't crack this N (see the loop panel). Pick another a with − and +.`;
   if (noise.readout > 0 || noise.gate2 > 0) why = 'Too much noise, or just unlucky. Try again or lower the noise.';
   setStatus('held', 'RSA held this time', `${why} (${reason})`);
+  setText('resultMsg', 'still locked');
   setHtml('dec', 'The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.');
 }
 
 // ---- drawing the charts and table ----
 
-const STAGES = ['Superposition', 'Modular exp.', 'After QFT', 'Measured'];
+const STAGES = ['1 · Every x at once', '2 · Keep one answer', '3 · After the QFT', '4 · The readings'];
 const BLOCKS = 64; // the measured values get grouped into this many blocks
 
 function renderTabs(): void {
@@ -527,7 +568,7 @@ function renderTabs(): void {
     const button = document.createElement('button');
     button.textContent = name;
     button.className = i === stageIdx ? shared.tabOn : shared.tab;
-    button.onclick = () => { stageIdx = i; renderTabs(); renderHist(); };
+    button.onclick = () => { stageIdx = i; renderTabs(); renderHist(1, Infinity, true); flash('histCap'); };
     el.appendChild(button);
   });
 }
@@ -548,18 +589,19 @@ function renderPattern(): void {
 // how many steps the pattern chart draws for a loop of length r
 const patternSteps = (r: number): number => Math.max(13, Math.min(2 * r + 1, 40));
 
-// chart 1: the remainders of a^x mod n, step after step. upto = how many steps are drawn so far (for the live run)
-function drawPattern(a: number, N: number, r: number, upto = Infinity): void {
+// chart 1: the remainders of a^x mod n, step after step. upto = how many steps are drawn so far (for the live run).
+// click a bar (once it is all drawn) and every step with the same remainder lights up: the gap between them is r
+function drawPattern(a: number, N: number, r: number, upto = Infinity, animate = false): void {
   const count = patternSteps(r);
-  const bars: Bar[] = [];
-  let y = 1;
-  for (let x = 0; x < count; x++) {
-    // each loop gets its own colour, and the bars where the remainder is 1 are green
-    const fill = y === 1 ? '#1b8a4b' : COLORS[Math.floor(x / r) % 3]!;
+  const values = Array.from({ length: count }, (_, x) => S.modPow(a, x, N));
+  const done = upto >= count;
+  const pick = done ? picked : null;
+  const bars: Bar[] = values.map((y, x) => {
+    // the loops alternate two shades of one colour (it is the same loop again); the bars where the remainder is 1 are ink
+    const fill = pick !== null && y !== pick ? RULED_OUT : y === 1 ? ANCHOR : LOOP_SHADES[Math.floor(x / r) % 2]!;
     const drawn = x < upto;
-    bars.push({ v: drawn ? y : 0, fill, label: drawn ? String(y) : '', tick: String(x), tip: `step ${x}: ${a}^${x} mod ${N} = ${y}` });
-    y = (y * a) % N;
-  }
+    return { v: drawn ? y : 0, fill, label: drawn ? String(y) : '', tick: String(x), tip: `step ${x}: multiplied by ${a} ${x} time${x === 1 ? '' : 's'}, remainder ${y}` };
+  });
 
   // a loop gets its bracket once all of it is drawn
   const brackets = [];
@@ -571,26 +613,34 @@ function drawPattern(a: number, N: number, r: number, upto = Infinity): void {
 
   barChart($<HTMLCanvasElement>('fx'), bars, {
     yMax: N,
-    xTitle: `step x (how many times we multiplied by ${a})`,
-    yTitle: `remainder (aˣ mod ${N})`,
+    xTitle: `step (how many times we multiplied by ${a})`,
+    yTitle: `remainder after ÷ ${N}`,
     yTicks: [[0, '0'], [N, String(N)]],
     brackets,
     keepTinyBars: true, // the remainder 1 is a very short bar, but it matters
+    onPick: done ? (i) => { picked = picked === values[i] ? null : values[i]!; drawPattern(a, N, r, Infinity, true); flash('fxCap'); } : undefined,
+    animate,
   });
-  if (upto < count) {
+  if (!done) {
     const x = Math.max(0, upto - 1);
-    $('fxCap').innerHTML = `Multiplying by ${a} again and again, keeping the remainder after dividing by ${N}: step ${x} gives <b>${S.modPow(a, x, N)}</b>. Watch for the remainder 1.`;
+    $('fxCap').innerHTML = `Multiply by ${a} again and again, keeping the remainder after ÷ ${N}: step ${x} gives <b>${values[x]}</b>. Watch for the remainder 1.`;
+    return;
+  }
+  if (pick !== null) {
+    const at = values.map((y, x) => (y === pick ? x : -1)).filter(x => x >= 0);
+    $('fxCap').innerHTML = `The remainder <b>${pick}</b> comes up at step${at.length > 1 ? 's' : ''} ${at.join(', ')}${at.length > 1 ? `: every <b>${r}</b> steps` : ''}. ` +
+      `Every remainder repeats with the same gap, and that gap is the loop length <b>r = ${r}</b>. Click it again to clear.`;
     return;
   }
   $('fxCap').innerHTML =
-    `Each bar is one step x. Its height is the remainder <b>${a}<sup>x</sup> mod ${N}</b>. ` +
-    `The <b style="color:#1b8a4b">green bars</b> are where the remainder is 1. After that the same bars repeat, ` +
-    `so the loop is <b>${r} steps</b> long. This loop length is called <b>r</b>, and finding it is the whole goal.`;
+    `Each bar is one step: multiply by ${a} again, keep the remainder after ÷ ${N}. ` +
+    `The <b>black bars</b> are where it comes back to 1, and then everything repeats, so the loop is <b>r = ${r}</b> steps. ` +
+    '<b>Click any bar</b> to see where that remainder comes up again.';
 }
 
 // chart 2: the counting register, one of four stages.
 // for the live run: p (0..1) is how far the current stage has got, and shown is how many shots have come in so far
-function renderHist(p = 1, shown = Infinity): void {
+function renderHist(p = 1, shown = Infinity, animate = false): void {
   const canvas = $<HTMLCanvasElement>('hist');
   if (!last || !last.shown) { clearCanvas(canvas); return; }
 
@@ -605,40 +655,41 @@ function renderHist(p = 1, shown = Infinity): void {
 
   // where the spikes should be, as a fraction along the x axis
   const spikes: number[] = [];
-  for (let j = 0; j < r; j++) spikes.push(j / r);
+  for (let j = 0; j < r; j++) spikes.push((spikeBlock(j, r, Q) + 0.5) / BLOCKS);
 
   const caption = $('histCap');
-  if (stageIdx === 0) showSuperposition(canvas, caption, Q, p);
-  else if (stageIdx === 1) showComb(canvas, caption, Q, r, xs, measured, p);
-  else if (stageIdx === 2) showSpikes(canvas, caption, Q, r, analysis.dist(xs.length, xs), spikes, p);
-  else showMeasured(canvas, caption, Q, shots.slice(0, shown), spikes, shown < shots.length);
+  if (stageIdx === 0) showSuperposition(canvas, caption, Q, p, animate);
+  else if (stageIdx === 1) showComb(canvas, caption, Q, r, xs, measured, p, animate);
+  else if (stageIdx === 2) showSpikes(canvas, caption, Q, r, analysis.dist(xs.length, xs), spikes, p, animate);
+  else showMeasured(canvas, caption, Q, shots.slice(0, shown), spikes, shown < shots.length, animate);
 }
 
 // stage 1: every x is equally likely
-function showSuperposition(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, p = 1): void {
+function showSuperposition(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, p = 1, animate = false): void {
   const shownCount = Math.min(Q, 24);
   const bars: Bar[] = [];
-  for (let x = 0; x < shownCount; x++) bars.push({ v: grow(p, x, shownCount), fill: COLORS[0]!, tick: String(x), tip: `x = ${x}: same chance as every other x` });
+  for (let x = 0; x < shownCount; x++) bars.push({ v: grow(p, x, shownCount), fill: STAGE.light.superpose, tick: String(x), tip: `x = ${x}: 1 in ${fmtN(Q)} chance, like every other x` });
 
   barChart(canvas, bars, {
     yMax: 1,
-    xTitle: 'x (the numbers the counting register holds)',
-    yTitle: 'chance of each x',
+    xTitle: 'x, a number the counting qubits hold',
+    yTitle: 'chance of reading it',
     yTicks: [[0, '0'], [1, 'equal']],
-    note: `showing the first ${shownCount} of ${Q}`,
+    note: `showing the first ${shownCount} of ${fmtN(Q)}`,
+    animate,
   });
-  caption.innerHTML = `Every x from 0 to ${Q - 1} is equally likely, so all the bars are the same height. The quantum computer holds all of them at once.`;
+  caption.innerHTML = `The counting qubits hold every x from 0 to ${fmtN(Q - 1)} at the same time, each with the same small chance, so every bar is the same height. The next step works on all ${fmtN(Q)} of them in one pass.`;
 }
 
 // stage 2: after measuring the target, only the x values that gave that answer are left
-function showComb(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, r: number, xs: number[], measured: number, p = 1): void {
+function showComb(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, r: number, xs: number[], measured: number, p = 1, animate = false): void {
   const kept = new Set(xs);
   const count = Math.min(Q, Math.max(30, Math.min(48, 4 * r)));
   const sink = ease(p); // 0: every x still possible, 1: only the ones that gave the measured answer
   const bars: Bar[] = [];
   for (let x = 0; x < count; x++) {
     const keep = kept.has(x);
-    bars.push({ v: keep ? 1 : 1 - 0.9 * sink, fill: keep || sink < 0.5 ? COLORS[2]! : '#dfe3ea', tick: String(x), tip: `x = ${x}: ${keep ? 'still possible' : 'ruled out'}` });
+    bars.push({ v: keep ? 1 : 1 - 0.9 * sink, fill: keep || sink < 0.5 ? STAGE.light.multiply : RULED_OUT, tick: String(x), tip: keep ? `x = ${x}: gives ${measured}, so it stays` : `x = ${x}: gives a different answer, so it's gone` });
   }
   const brackets = p >= 1 && xs.length > 1 && xs[1]! < count ? [{ from: xs[0]!, to: xs[1]! - 1, text: `${r} apart` }] : [];
 
@@ -648,92 +699,169 @@ function showComb(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, r:
     yTitle: 'still possible?',
     yTicks: [[0.1, 'no'], [1, 'yes']],
     brackets,
-    note: `measured answer: ${measured}`,
+    note: `the answer qubits read ${measured}`,
+    animate,
   });
   caption.innerHTML =
-    `We measured the answer <b>${measured}</b>. Only the x values that give that answer stay (<b style="color:#c98a0b">orange</b>). ` +
-    `They are evenly spaced, exactly <b>r = ${r}</b> apart.`;
+    `The computer worked out a<sup>x</sup> mod N for every x, then read the answer qubits and got <b>${measured}</b>. ` +
+    `Only the x values that give ${measured} are left (the <b style="color:#0b7285">teal</b> bars), and they sit exactly <b>r = ${r}</b> apart. ` +
+    "We still can't read r off directly: the first teal bar is in a random place.";
 }
 
 // stage 3: the qft turns the even spacing into spikes
-function showSpikes(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, r: number, dist: Float64Array, spikes: number[], p = 1): void {
+function showSpikes(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, r: number, dist: Float64Array, spikes: number[], p = 1, animate = false): void {
   const blocks = binned(dist, BLOCKS);
   const total = blocks.reduce((sum, v) => sum + v, 0) || 1;
   const top = Math.max(...blocks) / total;
-  const bars: Bar[] = Array.from(blocks, (v, i) => ({ v: (v / total) * grow(p, i, BLOCKS), fill: COLORS[1]!, tick: tickFor(i, Q), tip: `${blockRange(i, Q)}: ${((v / total) * 100).toFixed(1)}% chance` }));
+  const ticks = fractionTicks(r, Q);
+  const bars: Bar[] = Array.from(blocks, (v, i) => ({ v: (v / total) * grow(p, i, BLOCKS), fill: STAGE.light.qft, tick: ticks.get(i) ?? '', tip: `readings ${blockRange(i, Q)}: ${((v / total) * 100).toFixed(1)}% chance` }));
 
   barChart(canvas, bars, {
     yMax: top,
-    xTitle: `measured value k (grouped in ${BLOCKS} blocks)`,
-    yTitle: 'chance of measuring',
+    xTitle: `where a reading can land, as a fraction of the way from 0 to ${fmtN(Q - 1)}`,
+    yTitle: 'chance',
     yTicks: [[0, '0%'], [top, (top * 100).toFixed(0) + '%']],
     lines: p >= 1 ? spikes : [],
+    animate,
   });
   caption.innerHTML =
-    `The QFT turns the even spacing into tall spikes. There are <b>${r}</b> of them, evenly spread (dashed lines). ` +
-    'A measurement will land near one. The number of spikes gives away r.';
+    `The QFT turns the evenly spaced x values into <b>${r}</b> tall spikes, at 0, 1/${r}, 2/${r} … of the way along. ` +
+    'Wherever the teal bars started, the spikes land in the same places, so a reading now depends only on r.';
 }
 
-// stage 4: what the measurements actually gave
-function showMeasured(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, shots: Array<{ k: number; r: number | null }>, spikes: number[], arriving = false): void {
+// stage 4: what the readings actually gave. click a bar to see one of its readings turned into r
+function showMeasured(canvas: HTMLCanvasElement, caption: HTMLElement, Q: number, shots: ShotRecord[], spikes: number[], arriving = false, animate = false): void {
   const counts = new Float64Array(Q);
   for (const shot of shots) counts[shot.k]! += 1;
   const blocks = binned(counts, BLOCKS);
   const top = Math.max(1, ...blocks);
-  // while shots are still coming in, the block the newest one landed in is amber
-  const newest = arriving && shots.length ? Math.min(BLOCKS - 1, Math.floor((shots[shots.length - 1]!.k * BLOCKS) / Q)) : -1;
-  const bars: Bar[] = Array.from(blocks, (v, i) => ({ v, fill: i === newest ? '#c98a0b' : '#d92d4b', tick: tickFor(i, Q), tip: `${blockRange(i, Q)}: measured ${v} time(s)` }));
+  const blockOf = (k: number): number => Math.min(BLOCKS - 1, Math.floor((k * BLOCKS) / Q));
+  // while readings are still coming in, the block the newest one landed in is blue (selected); afterwards, the picked one is
+  const newest = arriving && shots.length ? blockOf(shots[shots.length - 1]!.k) : -1;
+  const chosen = !arriving && pickedShot !== null ? shots.find(x => x.i === pickedShot) : undefined;
+  const hot = newest >= 0 ? newest : chosen ? blockOf(chosen.k) : -1;
+  const r = (last?.shown?.analysis.trueOrder as number) || 0;
+  const ticks = fractionTicks(r, Q);
+  const bars: Bar[] = Array.from(blocks, (v, i) => ({ v, fill: i === hot ? PICKED : READING, tick: ticks.get(i) ?? '', tip: `readings ${blockRange(i, Q)}: ${v} time${v === 1 ? '' : 's'}${v && !arriving ? ' (click to work it out)' : ''}` }));
   const yTicks: Array<[number, string]> =
     top <= 6 ? Array.from({ length: top + 1 }, (_, i) => [i, String(i)] as [number, string]) : [[0, '0'], [top, String(top)]];
 
   barChart(canvas, bars, {
     yMax: top,
-    xTitle: `measured value k (grouped in ${BLOCKS} blocks)`,
-    yTitle: 'times measured',
+    xTitle: `where each reading landed, as a fraction of the way from 0 to ${fmtN(Q - 1)}`,
+    yTitle: 'readings',
     yTicks,
     lines: spikes,
+    onPick: arriving ? undefined : (i) => {
+      const s = shots.find(x => blockOf(x.k) === i);
+      if (s) pickShot(s.i);
+    },
+    animate,
   });
   const valid = shots.filter(s => s.r).length;
   if (arriving) {
     const k = shots.length ? shots[shots.length - 1]!.k : 0;
-    caption.innerHTML = `Shot ${shots.length}: we run the whole circuit and measure the counting register. It gives <b>k = ${k}</b> (the <b style="color:#c98a0b">amber</b> bar). Each shot lands near a dashed spike.`;
+    caption.innerHTML = `Reading ${shots.length}: the whole circuit runs again and the counting qubits are read once. This time they give <b>k = ${fmtN(k)}</b> (the <b style="color:#2f5bea">blue</b> bar), close to a dashed spike.`;
+    return;
+  }
+  if (chosen && last?.shown) {
+    caption.innerHTML = worked(chosen, last.shown.a, last.N, Q);
     return;
   }
   caption.innerHTML =
-    `We measured ${shots.length} times. Each red bar counts how often the result fell in that block. ${valid} of them gave a valid r. ` +
-    'They pile up on the dashed spikes; noise blurs them.';
+    `${shots.length} readings, and ${valid} of them gave the loop length. They pile up on the spikes at 0, 1/${r}, 2/${r} …, and that spacing is what gives r away. ` +
+    '<b>Click a bar</b> to see one of its readings turned into r.';
+}
+
+// the block that spike j (at j/r of the way along) falls in
+function spikeBlock(j: number, r: number, Q: number): number {
+  return Math.min(BLOCKS - 1, Math.floor((Math.round((j * Q) / r) * BLOCKS) / Q));
+}
+// the labels under the readings charts: 0, 1/r, 2/r, ... under the block each spike falls in
+function fractionTicks(r: number, Q: number): Map<number, string> {
+  const out = new Map<number, string>();
+  if (!r) return out;
+  const every = Math.max(1, Math.ceil(r / 8));
+  for (let j = 0; j < r; j += every) out.set(spikeBlock(j, r, Q), j === 0 ? '0' : `${j}/${r}`);
+  return out;
+}
+
+// the fraction a reading's guess for r came from (see orderFromMeasurement in shor-core.ts), and how many times it was multiplied
+function guessFrom(s: ShotRecord): { near: { num: number; den: number } | undefined; times: number } {
+  if (s.r) for (const c of s.conv) if (s.r % c.den === 0 && s.r / c.den <= 4) return { near: c, times: s.r / c.den };
+  return { near: s.conv[s.conv.length - 1], times: 1 };
+}
+
+// one reading, turned into r in plain steps
+function worked(s: ShotRecord, a: number, N: number, Q: number): string {
+  const head = `<b>Reading ${s.i}: k = ${fmtN(s.k)}.</b> `;
+  if (s.k === 0) return head + 'It landed on the first spike, 0 of the way along. Zero has no bottom number, so it says nothing about r. This reading is wasted, which is one reason we take several.';
+  const { near, times } = guessFrom(s);
+  const first = head + `As a fraction of the way along: ${fmtN(s.k)} ÷ ${fmtN(Q)} = ${(s.k / Q).toFixed(4)}.`;
+  if (!near) return first + ' No simple fraction is close enough, so it gives no r.';
+  const lines = [first, `A simple fraction close to it is <b>${near.num}/${near.den}</b>, so the guess for r is its bottom number, <b>${near.den}</b>.`];
+  if (!s.r) lines.push(`Check: ${a}<sup>${near.den}</sup> mod ${N} = ${S.modPow(a, near.den, N)}, not 1 ✗. No r from this reading (noise moved it, or the fraction was simplified too far).`);
+  else if (times === 1) lines.push(`Check: ${a}<sup>${s.r}</sup> mod ${N} = 1 ✓. So r = ${s.r}.`);
+  else {
+    const tried = Array.from({ length: times - 1 }, (_, i) => `${a}<sup>${near.den * (i + 1)}</sup> mod ${N} = ${S.modPow(a, near.den * (i + 1), N)}`);
+    lines.push(`Check: ${tried.join(', ')}, not 1. The fraction was simplified (like 4/12 becoming 1/3), so r is a multiple of ${near.den}. ` +
+      `Try ${times} × ${near.den} = ${s.r}: ${a}<sup>${s.r}</sup> mod ${N} = 1 ✓. So r = ${s.r}.`);
+  }
+  return lines.join(' ');
+}
+
+const WORK_HINT = 'Click a row to see how that reading turns into r.';
+
+// pick one reading: show it worked out under the table, mark its row, and light up its bar in the readings chart
+function pickShot(i: number): void {
+  if (!last?.shown) return;
+  pickedShot = pickedShot === i ? null : i;
+  const s = last.shown.shots.find(x => x.i === pickedShot);
+  setHtml('workBox', s ? worked(s, last.shown.a, last.N, last.shown.analysis.Q) : WORK_HINT);
+  flash('workBox');
+  renderTable();
+  if (stageIdx === 3) { renderHist(1, Infinity, true); flash('histCap'); }
 }
 
 // the range of k values inside a block, for the hover text
 function blockRange(block: number, Q: number): string {
-  return `k ${Math.round((block * Q) / BLOCKS)} to ${Math.round(((block + 1) * Q) / BLOCKS) - 1}`;
+  return `${fmtN(Math.round((block * Q) / BLOCKS))} to ${fmtN(Math.round(((block + 1) * Q) / BLOCKS) - 1)}`;
 }
 
-// under every 8th block, write the first k value inside it
-function tickFor(block: number, Q: number): string {
-  return block % 8 === 0 ? String(Math.round((block * Q) / BLOCKS)) : '';
-}
 
-// the table of shots: what we measured and what r it gave. upto = how many rows are shown so far (for the live run)
+// the table of readings: each one turned into a guess for r and checked. upto = how many rows are shown so far (live run).
+// after the run, click a row to see it worked out in words
 function renderTable(upto = Infinity): void {
   const body = $<HTMLTableElement>('shotTbl').tBodies[0]!;
   body.innerHTML = '';
   if (!last || !last.shown) return;
 
   const { Q } = last.shown.analysis;
+  const { a } = last.shown;
+  const N = last.N;
   const rows = last.shown.shots.slice(0, upto);
+  const live = upto < last.shown.shots.length;
   for (const s of rows) {
-    const fractions = s.conv.slice(0, 4).map(c => `${c.num}/${c.den}`).join(', ') + (s.conv.length > 4 ? ', ...' : '');
+    const { near, times } = guessFrom(s);
+    const guess = s.r ?? (s.k && near ? near.den : null);
+    const guessText = s.r && times > 1 ? `${near!.den} → ${times} × ${near!.den} = ${s.r}` : guess ?? '–';
+    const check = s.r
+      ? `<span class="${shared.pill}">${a}<sup>${s.r}</sup> mod ${N} = 1 ✓</span>`
+      : guess ? `<span class="text-muted">${a}<sup>${guess}</sup> mod ${N} = ${S.modPow(a, guess, N)} ✗</span>` : '<span class="text-muted">no clue</span>';
     const row = document.createElement('tr');
     row.innerHTML =
       `<td>${s.i}</td>` +
-      `<td class="${shared.mono}">${s.k}</td>` +
-      `<td class="${shared.mono}">${s.k}/${Q}</td>` +
-      `<td class="${shared.mono}">${s.k === 0 ? '-' : fractions}</td>` +
-      `<td class="${shared.mono} ${s.r ? 'text-green' : 'text-muted'}">${s.r || '-'}</td>` +
-      `<td class="${shared.mono} ${s.gateErrors ? 'text-bad-ink' : 'text-muted'}">${s.gateErrors}</td>` +
-      `<td>${s.r ? `<span class="${shared.pill}">a<sup>r</sup> = 1</span>` : ''}</td>`;
-    if (upto < last.shown.shots.length && s === rows[rows.length - 1]) row.className = css.newRow;
+      `<td class="${shared.mono}">${fmtN(s.k)}</td>` +
+      `<td class="${shared.mono}">${(s.k / Q).toFixed(4)}</td>` +
+      `<td class="${shared.mono}">${s.k === 0 || !near ? '–' : `${near.num}/${near.den}`}</td>` +
+      `<td class="${shared.mono} ${s.r ? 'text-good-ink' : 'text-muted'}">${guessText}</td>` +
+      `<td class="${shared.mono}">${check}</td>` +
+      `<td class="${shared.mono} ${s.gateErrors ? 'text-bad-ink' : 'text-muted'}">${s.gateErrors}</td>`;
+    if (live && s === rows[rows.length - 1]) row.className = css.newRow;
+    else if (!live) {
+      row.className = s.i === pickedShot ? css.pickedRow : css.pickRow;
+      row.onclick = () => pickShot(s.i);
+    }
     body.appendChild(row);
   }
 }
@@ -811,12 +939,19 @@ export function initSimulator(): void {
   shorActions.pause = () => shorLesson.set({ paused: true });
   shorActions.resume = () => shorLesson.set({ paused: false });
   shorActions.setSpeed = (x) => shorLesson.set({ speed: x });
-  // changing the message or the quantum settings stops a run that is playing (the key and the base do it in setupKey and previewA)
+  // changing the message or the quantum settings stops a run that is playing (the key and the base do it in setupKey and explore)
   for (const id of ['msg', 'simMode', 'noisePreset', 'readout', 'gate2']) $(id).addEventListener('change', stopLive);
   // space pauses and resumes a run, unless you are typing or on a button
   window.addEventListener('keydown', (e) => {
     const { phase, paused } = shorLesson.get();
-    if (e.key !== ' ' || phase !== 'playing' || (e.target as HTMLElement).closest('input,select,textarea,button')) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('input,select,textarea,#explorer')) return;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (phase === 'playing' || phase === 'done')) {
+      e.preventDefault();
+      if (e.key === 'ArrowLeft') shorActions.back(); else shorActions.next();
+      return;
+    }
+    if (e.key !== ' ' || phase !== 'playing' || target.closest('button')) return;
     e.preventDefault();
     shorLesson.set({ paused: !paused });
   });
@@ -827,7 +962,14 @@ export function initSimulator(): void {
   $<HTMLInputElement>('cp').oninput = setupKey;
   $<HTMLInputElement>('cq').oninput = setupKey;
   $<HTMLInputElement>('msg').oninput = encryptMsg;
-  $<HTMLSelectElement>('aSel').onchange = previewA;
+  const step = (dir: 1 | -1): void => { if (rsa && baseA) explore(stepBase(baseA, dir, rsa.N), true); };
+  $<HTMLButtonElement>('aDown').onclick = () => step(-1);
+  $<HTMLButtonElement>('aUp').onclick = () => step(1);
+  // with a − or + button focused, the arrow keys step a too
+  $('explorer').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1); }
+  });
   $<HTMLSelectElement>('noisePreset').onchange = applyNoisePreset;
 
   // moving a noise slider yourself switches the preset to "custom"

@@ -14,6 +14,8 @@ import { qiskitStyles } from '../src/styles/qiskit.ts';
 import { lessonStyles } from '../src/styles/lesson.ts';
 import { benchmarkStyles } from '../src/styles/benchmark.ts';
 import { ecStyles } from '../src/styles/error-correction.ts';
+import { circuitSvg } from '../src/lib/ui/circuit.ts';
+import { STAGE } from '../src/lib/ui/palette.ts';
 
 // each file, and which style object its "css" refers to
 const files: Array<[string, Record<string, unknown>]> = [
@@ -57,5 +59,12 @@ const empty = (object: Record<string, unknown>, prefix = ''): string[] =>
     typeof value === 'string' ? (value.trim() ? [] : [prefix + key]) : empty(value as Record<string, unknown>, prefix + key + '.'));
 for (const [name, styles] of Object.entries({ shared, layoutStyles, homeStyles, simulatorStyles, attackStyles, vizStyles, encryptStyles, qiskitStyles, lessonStyles, benchmarkStyles, ecStyles }))
   check(`${name}: no empty style`, empty(styles).length === 0, empty(styles));
+
+// the circuit drawing: every colour placeholder is filled in, and the gates use the shared circuit colours (palette.ts)
+const svg = circuitSvg(14);
+check('circuit drawing: no unfilled ${...} left in the svg', !svg.includes('${'), svg.match(/.{20}\$\{.{20}/)?.[0]);
+check('circuit drawing: gates use the shared stage colours', [STAGE.light.superpose, STAGE.light.multiply, STAGE.light.qft, STAGE.light.measure].every(c => svg.includes(c)));
+// its <style> must not leak onto the rest of the page (an unscoped "text{fill}" once turned every svg label dark)
+check('circuit drawing: its style rules are scoped to .qc', [...svg.matchAll(/(?:^|[}>])\s*([^{}<]+)\{/g)].every(m => m[1]!.trim().startsWith('.qc')));
 
 done();

@@ -1,6 +1,9 @@
 // Styles for the lesson scenes (src/components/lesson/). Colours come from the --ls-* variables in global.css,
 // so the same classes work in light and dark. Each line is one group of classes: layout, size and spacing, text, look, states.
 import { tw } from './tw.ts';
+import { buttonShape, buttonSize } from './shared.ts';
+
+const lsPlain = tw('border border-(--ls-btn-line) bg-(--ls-btn) text-(--ls-ink) hover:bg-(--ls-btn-hover)');
 
 export const lessonStyles = {
   // the whole card
@@ -63,12 +66,15 @@ export const lessonStyles = {
     'border border-(--ls-card-line) bg-(--ls-bg) text-(--ls-ink)',
     'shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors duration-300',
   ),
+  // focus mode: the page behind dims and blurs, and the scene floats above it (its place is set in ShorScene.tsx)
+  focusBackdrop: tw('fixed inset-0 z-40', 'bg-black/55 backdrop-blur-[3px]', 'animate-[backdrop-in_200ms_ease-out]'),
+  focusShell: tw('fixed z-50', 'shadow-[0_24px_64px_rgba(0,0,0,.35)]', 'animate-[focus-in_240ms_cubic-bezier(0.16,1,0.3,1)]'),
   // the line on top: title and step on the left, controls on the right
   topBar: tw('flex flex-wrap items-center justify-between gap-3'),
   topTitle: tw('m-0', 'text-[18px] font-[650]'),
   topStatus: tw('mt-0.5', 'text-[14px] text-(--ls-muted)'),
   // the circuit with its playhead
-  track: tw('relative h-[112px] w-full flex-none overflow-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  track: tw('relative h-[156px] w-full flex-none overflow-x-auto overflow-y-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
   // the counting register chart, and the panel next to it in the last steps
   chartArea: tw('grid min-h-[260px] flex-1 gap-3', 'max-[900px]:grid-cols-1!'),
   chartPanel: tw('relative min-h-[260px] min-w-0 overflow-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
@@ -116,21 +122,18 @@ export const lessonStyles = {
   // the line under the stage: what is happening, and the controls
   bar: tw('flex flex-wrap items-center justify-between gap-3', 'mt-4'),
   now: tw('min-w-0 flex-1', 'text-[14px] text-(--ls-muted)'),
-  controls: tw('flex flex-wrap gap-2'),
-  button: tw(
-    'inline-flex items-center gap-1.5',
-    'rounded-lg px-3 py-2',
-    'text-[14px] font-semibold text-(--ls-ink)',
-    'border border-(--ls-btn-line) bg-(--ls-btn) hover:bg-(--ls-btn-hover)',
-    'disabled:opacity-40',
-  ),
-  primary: tw(
-    'inline-flex items-center gap-1.5',
-    'rounded-lg px-4 py-2',
-    'text-[14px] font-semibold text-(--ls-accent-ink)',
-    'border-0 bg-(--ls-accent) hover:bg-(--ls-accent) hover:brightness-110',
-    'disabled:opacity-40',
-  ),
+  controls: tw('flex flex-wrap items-center gap-2'),
+  // buttons: the site's shape and sizes (shared.ts), in the scene's light / dark colours
+  button: tw(buttonShape, buttonSize.md, lsPlain),
+  small: tw(buttonShape, buttonSize.sm, lsPlain),
+  icon: tw(buttonShape, buttonSize.icon, lsPlain),
+  primary: tw(buttonShape, buttonSize.md, 'border border-(--ls-accent) bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110'),
+  // the player: back, play / pause, next, end and speed in one 40 px box, like a video player
+  player: tw('inline-flex h-10 items-center gap-0.5', 'rounded-lg border border-(--ls-btn-line) bg-(--ls-btn) p-[3px]'),
+  playerIcon: tw(buttonShape, 'size-8 rounded-md p-0', 'border-0 bg-transparent text-(--ls-ink) hover:bg-(--ls-btn-hover)'),
+  playerPlay: tw(buttonShape, 'size-8 rounded-md p-0', 'border-0 bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110'),
+  playerSpeed: tw(buttonShape, 'h-8 min-w-10 rounded-md px-2', 'border-0 bg-transparent font-mono text-[13px] text-(--ls-muted) hover:bg-(--ls-btn-hover) hover:text-(--ls-ink)'),
+  playerDivider: tw('mx-1 h-5 w-px', 'bg-(--ls-btn-line)'),
   // the step timeline at the bottom
   timeline: tw('mt-4 rounded-[12px] px-4 pt-3 pb-2', 'bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
   timelineHead: tw('mb-2 flex justify-between', 'text-[13px] font-medium text-(--ls-muted)'),
@@ -146,7 +149,8 @@ export const lessonStyles = {
     'flex size-[28px] items-center justify-center',
     'rounded-full',
     'font-mono text-[12px] font-bold',
-    'transition-[background,box-shadow,color] duration-300',
+    'transition-[background,box-shadow,color,transform] duration-300',
   ),
-  stepName: tw('px-0.5 text-center text-[12px] leading-tight'),
+  // on a phone only the numbered dots show (the step's name is in the status line above)
+  stepName: tw('px-0.5 text-center text-[12px] leading-tight', 'max-[640px]:hidden'),
 };

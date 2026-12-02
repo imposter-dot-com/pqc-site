@@ -35,11 +35,13 @@ export const shorLesson = createStore<ShorLessonState>({ phase: 'idle', steps: [
 
 // filled in by simulator.ts
 export const shorActions = {
-  run: (): void => {},
+  run: (_start?: number): void => {}, // start a run; with a step number, jump straight to that step and stop there
   pause: (): void => {},
   resume: (): void => {},
   setSpeed: (_x: number): void => {},
   replay: (): void => {},
   goTo: (_i: number): void => {},
   skip: (): void => {},
+  back: (): void => {},
+  next: (): void => {},
 };

@@ -405,7 +405,7 @@
                   <div class={css.working}>{#if busy}<span class={css.spinner}></span>Working: {s.title.toLowerCase()}…{:else}<span class={css.waitDot}></span>Next step coming up…{/if}</div>
                 {:else}
                   <div class={css.stepButtons}>
-                    <button class={css.nextButton} onclick={runAll} disabled={busy || !canStart}>{i === 0 ? '▶ Run the whole attack' : '▶ Play the rest'}</button>
+                    <button class={css.nextButton} onclick={runAll} disabled={busy || !canStart}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>{i === 0 ? 'Run the whole attack' : 'Play the rest'}</button>
                     <button class={css.oneStep} onclick={runNext} disabled={busy || !canStart}>
                       {busy ? 'Working…' : outs[i]?.retry ? 'Try again' : i === 0 ? 'One step at a time' : 'Next step only'}
                     </button>

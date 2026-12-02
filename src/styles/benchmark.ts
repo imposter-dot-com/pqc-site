@@ -38,7 +38,7 @@ export const benchmarkStyles = {
   // the setting
   runSetting: tw('flex-1'),
   // the Run button
-  runButton: tw(shared.accentBtn, 'px-6', 'hover:brightness-[1.07]'),
+  runButton: shared.button.primary,
   // what is running right now
   progress: tw('m-0', 'text-[14px] text-muted tabular-nums'),
   // the progress bar track and fill
