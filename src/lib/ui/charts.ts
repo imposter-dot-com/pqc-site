@@ -13,16 +13,39 @@ Chart.register(BarController, BarElement, LineController, LineElement, PointElem
 Chart.defaults.font.family = '"Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif';
 Chart.defaults.font.size = 13;
 Chart.defaults.color = '#4a5468';
-Chart.defaults.animation = false; // the guide jumps between steps, so no slow fade-in
 
-export const COLORS = ['#6d5bd0', '#0e8f8a', '#c98a0b'];
 
-// one chart per canvas. we throw the old one away before drawing a new one
+// a change you make yourself (a new a, a click, a tab) reshapes the bars instead of swapping the picture,
+// so you can see what changed. the same curve as the rest of the site's motion; none when reduced motion is on
+const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MORPH = { duration: 260, easing: 'easeOutQuart' as const };
+
+// one chart per canvas, and the bars and options it shows now
 const charts = new Map<HTMLCanvasElement, Chart>();
+const latest = new Map<HTMLCanvasElement, { bars: Bar[]; o: BarChart }>();
 
-function show(canvas: HTMLCanvasElement, config: ChartConfiguration): void {
-  charts.get(canvas)?.destroy();
+function show(canvas: HTMLCanvasElement, config: ChartConfiguration, animate = false): void {
+  const old = charts.get(canvas);
+  const move = animate && !reduced();
+  if (old && move) {
+    // keep the chart and its bars, give them the new values: chart.js moves each bar to its new height and colour
+    const from = old.data.datasets[0]!, to = config.data.datasets[0]!;
+    old.data.labels = config.data.labels;
+    from.data = to.data;
+    Object.assign(from, { backgroundColor: to.backgroundColor, minBarLength: (to as { minBarLength?: number }).minBarLength });
+    old.options = { ...config.options, animation: MORPH };
+    old.update();
+    return;
+  }
+  old?.destroy();
+  // a chart you asked for draws itself in once; one the live run drives does not
+  if (move) config.options = { ...config.options, animation: { duration: 420, easing: 'easeOutQuart' } };
   charts.set(canvas, new Chart(canvas, config));
+}
+
+// after a hidden tab opens: fit every chart to its box again
+export function resizeCharts(): void {
+  for (const chart of charts.values()) chart.resize();
 }
 
 // remove the chart from a canvas, so it is empty again
@@ -51,6 +74,8 @@ export interface BarChart {
   note?: string;                                                // small text in the top right corner
   keepTinyBars?: boolean;                                       // give very short bars a minimum height so they stay visible
   marks?: number[];                                             // one short dark line per bar, at this height (e.g. the expected value)
+  onPick?: (i: number) => void;                                 // clicking anywhere in a bar's column calls this with the bar's index
+  animate?: boolean;                                            // reshape the bars from what was there before (for changes you make)
 }
 
 export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): void {
@@ -61,10 +86,16 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
 
   const yNames = new Map(o.yTicks);
 
+  // what the extras draw. a chart keeps its first plugin when it is reshaped, so the plugin reads the newest bars from here
+  const now = latest.get(canvas) ?? { bars, o };
+  Object.assign(now, { bars, o });
+  latest.set(canvas, now);
+
   // the extras chart.js doesn't have: numbers on top of bars, brackets above them, dashed lines
   const extras: Plugin = {
     id: 'extras',
     afterDatasetsDraw(chart) {
+      const { bars, o } = now;
       const ctx = chart.ctx;
       const area = chart.chartArea;
       const slot = area.width / bars.length;
@@ -77,14 +108,17 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
       if (slot >= 20) {
         ctx.fillStyle = '#1c2230';
         ctx.font = `${slot >= 26 ? 13 : 11}px ${Chart.defaults.font.family}`;
+        const moving = chart.getDatasetMeta(0).data;
         bars.forEach((b, i) => {
-          if (b.label) ctx.fillText(b.label, slotX(i), chart.scales.y!.getPixelForValue(Math.max(b.v, o.marks?.[i] ?? 0)) - 6);
+          if (!b.label) return;
+          const top = Math.min(moving[i]?.y ?? Infinity, chart.scales.y!.getPixelForValue(Math.max(b.v, o.marks?.[i] ?? 0)));
+          ctx.fillText(b.label, slotX(i), Math.min(top, area.bottom - 2) - 6);
         });
       }
 
       // dashed lines where the spikes should be
       if (o.lines) {
-        ctx.strokeStyle = 'rgba(201,138,11,.75)';
+        ctx.strokeStyle = '#98a1b3'; // guide lines: neutral, they are not a status
         ctx.setLineDash([4, 4]);
         for (const f of o.lines) {
           const x = area.left + f * area.width;
@@ -144,9 +178,15 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
       }],
     },
     options: {
+      // off unless asked for (show() turns it on): the live run redraws 20 times a second and moves the bars itself
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       layout: { padding: { top: o.brackets ? 34 : 12, right: 6 } },
+      // a whole column counts, so short bars are as easy to hover and click as tall ones
+      interaction: { mode: 'index', intersect: false },
+      onClick: (_e, els) => { if (o.onPick && els[0]) o.onPick(els[0].index); },
+      onHover: (e, els) => { const t = e.native?.target as HTMLElement | undefined; if (t) t.style.cursor = o.onPick && els.length ? 'pointer' : 'default'; },
       scales: {
         x: {
           title: { display: true, text: o.xTitle, color: '#1c2230' },
@@ -176,7 +216,7 @@ export function barChart(canvas: HTMLCanvasElement, bars: Bar[], o: BarChart): v
       },
     },
     plugins: [extras],
-  });
+  }, o.animate);
 }
 
 // squash a long list of numbers into B blocks by adding them up

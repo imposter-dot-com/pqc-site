@@ -113,7 +113,7 @@
             <option value="thorough">Thorough, about 1 minute, more precise</option>
           </select>
         </div>
-        <button class={css.runButton} onclick={run} disabled={running}>{running ? 'Running…' : 'Run'}</button>
+        <button class={css.runButton} onclick={run} disabled={running}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>{running ? 'Running…' : 'Run'}</button>
       </div>
       {#if progress}
         <div class={css.progressTrack}><div class={css.progressFill} style:width="{(progress.done / progress.total) * 100}%"></div></div>

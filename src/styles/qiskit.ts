@@ -5,6 +5,8 @@ import { shared } from './shared.ts';
 export const qiskitStyles = {
   // the whole panel, as wide as the page
   panel: tw(shared.panel, 'col-span-full', 'flex flex-col gap-4'),
+  // the same, inside the simulator's tabs (no card of its own)
+  bare: tw('flex flex-col gap-4'),
   // the sentence under the title
   intro: tw(shared.caption, 'mt-0! -mb-1'),
   // the row of N, a, shots and the button
@@ -12,7 +14,7 @@ export const qiskitStyles = {
   // one control in that row
   control: tw('flex min-w-[110px] flex-col'),
   // the Run on Qiskit button
-  runButton: tw(shared.accentBtn, 'px-4 py-2', 'text-[15px]', 'hover:brightness-[1.07] disabled:opacity-60'),
+  runButton: shared.button.primary,
   // where the run came from (live or saved)
   source: tw('rounded-lg px-3.5 py-2.5', 'text-[15px] leading-[1.55]', 'border'),
   sourceLive: tw('border-good-line bg-good text-good-ink'),
@@ -37,6 +39,6 @@ export const qiskitStyles = {
     'rounded-lg border border-line bg-panel2',
   ),
   // the colour key of the chart
-  legendBar: tw('inline-block size-3 align-middle', 'mr-1.5 rounded-sm bg-red'),
+  legendBar: tw('inline-block size-3 align-middle', 'mr-1.5 rounded-sm bg-[#5b6478]'),
   legendMark: tw('inline-block h-[3px] w-4 align-middle', 'mr-1.5 bg-ink'),
 };

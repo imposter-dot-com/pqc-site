@@ -82,7 +82,7 @@
         <div class={shared.seg} role="group" aria-label="code distance">
           {#each [3, 5, 7] as dist}<button class="{d === dist ? shared.segOn : shared.segBtn} whitespace-nowrap" onclick={() => { d = dist; shot = null; }}>d = {dist}</button>{/each}
         </div>
-        <button class={shared.accentBtn} onclick={() => (shot = runShot(d, percent / 100, rng))}>Run one shot</button>
+        <button class={shared.button.primary} onclick={() => (shot = runShot(d, percent / 100, rng))}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>Run one shot</button>
       </div>
       {#if shot}
         <div class={css.chain} aria-label="the qubits and checks of this shot">

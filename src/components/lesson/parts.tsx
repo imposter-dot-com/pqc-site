@@ -62,23 +62,27 @@ export function StatCards({ stats }: { stats: Stat[] }) {
   );
 }
 
-export function Timeline({ names, current, done, onPick, label }: { names: string[]; current: number; done: number; onPick?: (i: number) => void; label: string }) {
+// progress: how far through the current step (0..1), so the line fills smoothly while it plays
+export function Timeline({ names, current, done, onPick, label, progress = 0 }: { names: string[]; current: number; done: number; onPick?: (i: number) => void; label: string; progress?: number }) {
   const n = Math.max(1, names.length);
   const half = 50 / n; // the line runs from the centre of the first dot to the centre of the last
+  const filled = Math.min(n - 1, done + (current >= 0 && current < n - 1 ? progress : 0));
   return (
     <div className={css.timeline}>
       <div className={css.timelineHead}><span>Steps</span><span>{label}</span></div>
       <div className={css.steps} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         <div className={css.stepLine} style={{ left: `${half}%`, right: `${half}%` }} />
-        <div className={css.stepLineDone} style={{ left: `${half}%`, width: `${(Math.min(done, n - 1) / n) * 100}%` }} />
+        <div className={css.stepLineDone} style={{ left: `${half}%`, width: `${(filled / n) * 100}%`, transition: current >= 0 ? 'none' : undefined }} />
         {names.map((name, i) => {
           const isDone = i < done, isNow = i === current;
           return (
-            <button key={name + i} className={css.step} onClick={() => onPick?.(i)} disabled={!onPick} title={name}>
+            <button key={name + i} className={css.step} onClick={() => onPick?.(i)} disabled={!onPick} title={name} aria-current={isNow ? 'step' : undefined}>
               <span className={css.stepDot} style={{
-                background: isDone ? 'var(--ls-accent)' : 'var(--ls-bg)',
-                color: isDone ? 'var(--ls-accent-ink)' : isNow ? 'var(--ls-accent)' : 'var(--ls-faint)',
-                boxShadow: isNow ? '0 0 0 2px var(--ls-accent)' : '0 0 0 1px var(--ls-line)',
+                background: isDone || isNow ? 'var(--ls-accent)' : 'var(--ls-bg)',
+                color: isDone || isNow ? 'var(--ls-accent-ink)' : 'var(--ls-faint)',
+                // the step playing now is bigger and glows, so the eye finds it at once
+                transform: isNow ? 'scale(1.3)' : 'none',
+                boxShadow: isNow ? '0 0 0 4px color-mix(in srgb, var(--ls-accent) 28%, transparent)' : isDone ? 'none' : '0 0 0 1px var(--ls-line)',
               }}>{isDone ? '✓' : i + 1}</span>
               <span className={css.stepName} style={{ color: isNow ? 'var(--ls-ink)' : isDone ? 'var(--ls-muted)' : 'var(--ls-faint)', fontWeight: isNow ? 700 : 500 }}>{name}</span>
             </button>
@@ -101,8 +105,8 @@ export function LessonShell(props: {
           <h2 className={css.title}>{props.title}</h2>
           <p className={css.subtitle}>{props.subtitle}</p>
         </div>
-        <button className={css.button} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Switch light / dark">
-          {theme === 'dark' ? <><Sun size={14} /> Light</> : <><Moon size={14} /> Dark</>}
+        <button className={css.icon} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
       </div>
       <StatCards stats={props.stats} />

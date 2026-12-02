@@ -112,7 +112,7 @@
     <div class={shared.flowPanel}>
       <h2 class={shared.panelTitle}>Bob creates his keys</h2>
       <p class={shared.caption}>Bob (the receiver) makes an X25519 and an ML-KEM-768 key pair and shares the public halves. They don't encrypt the file directly. They let the sender agree on a fresh AES key in the next step, and Bob's private halves open the file at the end. The keys stay in this page's memory.</p>
-      <button onclick={genKeys} disabled={busy}>{working === 'keys' ? 'Creating keys…' : "Create Bob's keys"}</button>
+      <button class={shared.button.secondary} onclick={genKeys} disabled={busy}>{working === 'keys' ? 'Creating keys…' : "Create Bob's keys"}</button>
       {#if keyNote}<div class={shared.resultGood}>{keyNote}</div>{/if}
       {#if keys}
         <div class={css.tiles}>
@@ -132,7 +132,7 @@
       <h2 class={shared.panelTitle}>Alice encrypts a file</h2>
       <p class={shared.caption}>Her browser makes a fresh AES-256 key from Bob's public keys, then encrypts the file with it.</p>
       <input type="file" onchange={onFile}>
-      <button class={shared.primary} onclick={doEncrypt} disabled={busy || !keys || !fileName}>{working === 'encrypt' ? 'Encrypting…' : 'Encrypt ' + (fileName || 'file')}</button>
+      <button class="{shared.button.primary} w-full" onclick={doEncrypt} disabled={busy || !keys || !fileName}>{working === 'encrypt' ? 'Encrypting…' : 'Encrypt ' + (fileName || 'file')}</button>
       {#if !keys}<p class={shared.caption}>Create Bob's keys first, then choose a file.</p>{:else if !fileName}<p class={shared.caption}>Choose a file to encrypt.</p>{/if}
       {#if encryptNote}<div class={shared.resultGood}>{encryptNote}</div>{/if}
       {#if steps.length}
@@ -167,8 +167,8 @@
     <div class={shared.flowPanel}>
       <h2 class={shared.panelTitle}>Bob decrypts</h2>
       <div class={shared.row}>
-        <button onclick={() => doDecrypt(false)} disabled={busy || !blob}>{working === 'decrypt' ? 'Working…' : 'Decrypt'}</button>
-        <button onclick={() => doDecrypt(true)} disabled={busy || !blob}>Change one bit, then decrypt</button>
+        <button class={shared.button.secondary} onclick={() => doDecrypt(false)} disabled={busy || !blob}>{working === 'decrypt' ? 'Working…' : 'Decrypt'}</button>
+        <button class={shared.button.secondary} onclick={() => doDecrypt(true)} disabled={busy || !blob}>Change one bit, then decrypt</button>
       </div>
       {#if !blob}<p class={shared.caption}>Encrypt a file first.</p>{/if}
       {#if result}<div class={result.ok ? shared.resultGood : shared.resultFail}>{result.text}</div>{/if}

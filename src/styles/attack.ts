@@ -50,16 +50,16 @@ export const attackStyles = {
     'max-[900px]:grid-cols-1 [&_label]:mt-0',
   ),
   // Start over sits on the bottom line of the panel
-  setupButton: tw('self-end', 'max-[900px]:self-start'),
+  setupButton: tw(shared.button.secondary, 'self-end', 'max-[900px]:self-start'),
   // the "What does Alice send?" caption (looks like a label, but labels one group, not one control)
   setupLabel: tw('block', 'mt-0 mb-[5px]', 'text-[14px] font-medium text-muted'
   ),
   // the button of the step you are on
-  nextButton: tw(shared.accentBtn, 'px-7 py-[11px]', 'hover:brightness-[1.07]'),
+  nextButton: shared.button.primary,
   // the step's two buttons: play everything, or do one step
   stepButtons: tw('flex flex-wrap gap-2.5', 'mt-3.5'),
   // the "one step at a time" button
-  oneStep: tw('px-5 py-[11px]'),
+  oneStep: shared.button.secondary,
   // "working on it" while the auto run computes a step
   working: tw('flex items-center gap-2.5', 'mt-3.5', 'text-[15px] font-semibold text-accent'),
   // the spinning circle next to it

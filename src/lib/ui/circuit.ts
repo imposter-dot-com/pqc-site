@@ -5,17 +5,22 @@ const W = 720;
 const H = 262;
 const TARGET_Y = 196;   // the target wire
 const CLASSICAL_Y = 240;
+import { STAGE } from './palette.ts';
+const C = STAGE.light;
+
 const WIRE_START = 70;
 const WIRE_END = W - 24;
 const COUNTING_Y = [44, 84, 150]; // we only draw 3 of the counting wires: q0, q1 and the last one
 
+// a <style> inside an inline svg applies to the whole page, so every rule is scoped to this drawing (.qc).
+// unscoped, "text{fill:...}" once turned every svg label on the page dark, including white text on coloured gates
 const STYLE =
   '<style>' +
-  'text{font:15px "Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1c2230}' +
-  '.lab{fill:#4a5468;font-size:14px}' +
-  '.w{stroke:#8d96a6;stroke-width:1.4}' +
-  '.gt{font-weight:600;fill:#fff;text-anchor:middle}' +
-  '.st{fill:#4a5468;font-size:14px;text-anchor:middle}' +
+  '.qc text{font:15px "Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1c2230}' +
+  '.qc .lab{fill:#4a5468;font-size:14px}' +
+  '.qc .w{stroke:#8d96a6;stroke-width:1.4}' +
+  '.qc .gt{font-weight:600;fill:#fff;text-anchor:middle}' +
+  '.qc .st{fill:#4a5468;font-size:14px;text-anchor:middle}' +
   '</style>';
 
 // a letter with a small number next to it, like q0
@@ -30,7 +35,7 @@ const STAGE_X: Array<[number, number]> = [[56, 190], [190, 385], [385, 525], [52
 
 // t = number of counting qubits. active = the stage running right now (it gets a highlight), -1 for none
 export function circuitSvg(t: number, active = -1): string {
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Shor order-finding circuit">${STYLE}`;
+  let s = `<svg class="qc" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Shor order-finding circuit">${STYLE}`;
 
   // the stage that is running: a soft blue band behind it
   if (active >= 0 && active < STAGE_X.length) {
@@ -72,7 +77,7 @@ export function circuitSvg(t: number, active = -1): string {
 
   // h gates
   for (const y of COUNTING_Y) {
-    s += `<rect x="100" y="${y - 16}" width="32" height="32" rx="4" fill="#6929c4"/><text class="gt" x="116" y="${y + 5}">H</text>`;
+    s += `<rect x="100" y="${y - 16}" width="32" height="32" rx="4" fill="${C.superpose}"/><text class="gt" x="116" y="${y + 5}">H</text>`;
   }
 
   // controlled-u gates (blue): a dot on each counting wire, a line down to the box on the target wire
@@ -84,22 +89,22 @@ export function circuitSvg(t: number, active = -1): string {
   ];
   COUNTING_Y.forEach((y, i) => {
     const x = gateX[i]! + 16;
-    s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${TARGET_Y - 16}" stroke="#002d9c" stroke-width="1.6"/>`;
-    s += `<circle cx="${x}" cy="${y}" r="5" fill="#002d9c"/>`;
+    s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${TARGET_Y - 16}" stroke="${C.multiply}" stroke-width="1.6"/>`;
+    s += `<circle cx="${x}" cy="${y}" r="5" fill="${C.multiply}"/>`;
   });
   gateX.forEach((x, i) => {
     const width = i === 2 ? 64 : 32;
-    s += `<rect x="${x}" y="${TARGET_Y - 16}" width="${width}" height="32" rx="4" fill="#002d9c"/>`;
+    s += `<rect x="${x}" y="${TARGET_Y - 16}" width="${width}" height="32" rx="4" fill="${C.multiply}"/>`;
     s += `<text class="gt" x="${x + width / 2}" y="${TARGET_Y + 5}">${gateLabels[i]}</text>`;
   });
   s += `<text class="lab" x="${gateX[0]}" y="${TARGET_Y + 34}">U|y⟩ = |a·y mod N⟩</text>`;
 
   // the qft box
-  s += '<rect x="410" y="26" width="92" height="144" rx="4" fill="#005d5d"/><text class="gt" x="456" y="102">QFT</text>';
+  s += `<rect x="410" y="26" width="92" height="144" rx="4" fill="${C.qft}"/><text class="gt" x="456" y="102">QFT</text>`;
 
   // measurement boxes (grey with a little meter) and a dashed line down to the classical bits
   for (const y of COUNTING_Y) {
-    s += `<rect x="560" y="${y - 16}" width="36" height="32" rx="4" fill="#697077"/>`;
+    s += `<rect x="560" y="${y - 16}" width="36" height="32" rx="4" fill="${C.measure}"/>`;
     s += `<path d="M567 ${y + 8} a11 11 0 0 1 22 0" stroke="#fff" fill="none" stroke-width="1.5"/>`;
     s += `<line x1="578" y1="${y + 8}" x2="585" y2="${y - 5}" stroke="#fff" stroke-width="1.5"/>`;
     s += `<line x1="578" y1="${y + 16}" x2="578" y2="${CLASSICAL_Y - 2}" stroke="#8d96a6" stroke-width="1.2" stroke-dasharray="3 3"/>`;

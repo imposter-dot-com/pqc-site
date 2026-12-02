@@ -3,7 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import Simulator from '../components/Simulator.svelte';
 import ShorScene from '../components/lesson/ShorScene.tsx';
 ---
-<Layout title="Shor's algorithm simulator" subtitle="Break a toy RSA key step by step. This runs on small numbers only and does not break real RSA." active="/simulator">
-  <!-- the settings, charts and real simulation are Svelte; the step-by-step scene (React) goes in its slot, under the settings -->
+<!-- bare: the simulator draws its own header, so the title and "How it works" share one row -->
+<Layout title="Shor's algorithm simulator" active="/simulator" bare>
+  <!-- the settings, charts and real simulation are Svelte; the step-by-step scene (React) goes in its slot -->
   <Simulator client:only="svelte"><ShorScene client:only="react" /></Simulator>
 </Layout>

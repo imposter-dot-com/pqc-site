@@ -80,17 +80,20 @@ export default function AttackScene() {
     : { text: `Step ${s.step} of ${all} done.` };
 
   const controls = finished
-    ? <button className={css.button} onClick={() => attackActions.startOver()}><RotateCcw size={14} /> Start over</button>
+    ? <button className={css.button} onClick={() => attackActions.startOver()}><RotateCcw size={15} /> Start over</button>
     : s.auto
-      ? <>
-          <button className={css.button} onClick={() => setReplays(x => x + 1)} disabled={view < 0}><RotateCcw size={14} /> Replay step</button>
-          <button className={css.button} onClick={() => attackActions.togglePause()}>{s.paused ? <><Play size={14} /> Play</> : <><Pause size={14} /> Pause</>}</button>
-          <button className={css.button} onClick={() => attackActions.setSpeed(s.speed === 1 ? 2 : s.speed === 2 ? 4 : 1)} title="Playback speed">{s.speed}×</button>
-          <button className={css.button} onClick={() => attackActions.stop()}><Square size={13} /> Stop</button>
-        </>
+      ? <div className={css.player} role="group" aria-label="Playback">
+          <button className={css.playerIcon} onClick={() => setReplays(x => x + 1)} disabled={view < 0} title="Replay this step" aria-label="Replay this step"><RotateCcw size={16} /></button>
+          <button className={css.playerPlay} onClick={() => attackActions.togglePause()} title={s.paused ? 'Play' : 'Pause'} aria-label={s.paused ? 'Play' : 'Pause'}>
+            {s.paused ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
+          </button>
+          <button className={css.playerIcon} onClick={() => attackActions.stop()} title="Stop" aria-label="Stop"><Square size={14} fill="currentColor" /></button>
+          <span className={css.playerDivider} />
+          <button className={css.playerSpeed} onClick={() => attackActions.setSpeed(s.speed === 1 ? 2 : s.speed === 2 ? 4 : 1)} title="Playback speed: click to change" aria-label={`Playback speed ${s.speed} times`}>{s.speed}×</button>
+        </div>
       : <>
-          {view >= 0 && <button className={css.button} onClick={() => setReplays(x => x + 1)}><RotateCcw size={14} /> Replay step</button>}
-          <button className={css.primary} onClick={() => attackActions.runAll()} disabled={!s.canStart || s.busy}><Play size={14} /> {s.step === 0 ? 'Run the attack' : 'Play the rest'}</button>
+          {view >= 0 && <button className={css.button} onClick={() => setReplays(x => x + 1)}><RotateCcw size={15} /> Replay step</button>}
+          <button className={css.primary} onClick={() => attackActions.runAll()} disabled={!s.canStart || s.busy}><Play size={15} fill="currentColor" /> {s.step === 0 ? 'Run the attack' : 'Play the rest'}</button>
         </>;
 
   return (

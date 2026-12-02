@@ -16,7 +16,7 @@ export const ecStyles = {
   // the row of preset buttons
   presets: tw('flex flex-wrap gap-2', 'mt-2.5'),
   // one preset button
-  preset: tw('px-3 py-1.5', 'text-[14px]'),
+  preset: shared.button.small,
   // the controls above the single shot
   shotControls: tw('flex flex-wrap items-center gap-3', 'mt-4'),
   // the row of qubits and checks in one shot

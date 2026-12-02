@@ -8,6 +8,7 @@
   import { API, ServerDown, checkServer, loadSaved, runLive, savedRuns } from '../lib/ui/qiskit.ts';
   import type { Health, SavedRun } from '../lib/ui/qiskit.ts';
   import { barChart, binned } from '../lib/ui/charts.ts';
+  import { READING } from '../lib/ui/palette.ts';
   import type { Bar } from '../lib/ui/charts.ts';
   import { shared } from '../styles/shared.ts';
   import { qiskitStyles as css } from '../styles/qiskit.ts';
@@ -15,6 +16,8 @@
   // the numbers the server can factor (odd, not prime, not a prime power, up to 63)
   const LIVE_N = [15, 21, 33, 35, 39, 51, 55, 57];
   const BLOCKS = 64; // with more values of k than this, group them so the bars stay readable
+  // embedded: shown inside the simulator's "Look closer" tabs, so no card of its own and no title
+  let { embedded = false }: { embedded?: boolean } = $props();
 
   let server = $state<Health | null | undefined>(undefined); // undefined while we are still checking
   let saved = $state<SavedRun[]>([]);
@@ -67,7 +70,7 @@
     if (first && !run) { N = first.N; a = first.a; run = await loadSaved(first).catch(() => null); }
   });
 
-  // the chart: red bars are what qiskit measured, dark lines are the exact chances from our simulator
+  // the chart: grey bars are what qiskit measured, dark lines are the exact chances from our simulator
   $effect(() => {
     if (!run || !ours || !canvas) return;
     const measured = measuredChances(run);
@@ -80,7 +83,7 @@
       const what = grouped ? `k ${k0} to ${Math.round(((i + 1) * run!.Q) / BLOCKS) - 1}` : `k = ${i} (${i.toString(2).padStart(run!.n_count, '0')})`;
       return {
         v,
-        fill: '#d92d4b',
+        fill: READING,
         label: !grouped && v > 0 ? String(Math.round(v * run!.shots)) : undefined,
         tick: !grouped || i % 8 === 0 ? String(k0) : '',
         tip: `${what}: Qiskit measured ${(v * 100).toFixed(1)}%, exact chance ${(marks[i]! * 100).toFixed(1)}%`,
@@ -101,9 +104,9 @@
   };
 </script>
 
-<section class={css.panel}>
-  <h2 class="{shared.panelTitle} mb-0!"><span class={shared.num}>6</span>Check it with Qiskit</h2>
-  <p class={css.intro}>The same attack built with IBM's Qiskit and run on its AerSimulator. The red bars are what Qiskit measured. The dark lines are the exact chances from this site's own simulator. If they line up, the two agree.</p>
+<section class={embedded ? css.bare : css.panel}>
+  {#if !embedded}<h2 class="{shared.panelTitle} mb-0!">Check it with Qiskit</h2>{/if}
+  <p class={css.intro}>The same attack built with IBM's Qiskit and run on its AerSimulator. The grey bars are what Qiskit measured. The black lines are the exact chances from this site's own simulator. If they line up, the two agree.</p>
 
   <div class={css.controls}>
     <div class={css.control}><label for="qN">N</label>
@@ -112,7 +115,7 @@
       <select id="qA" bind:value={a} disabled={busy}>{#each aChoices as x}<option value={x}>{x}</option>{/each}</select></div>
     <div class={css.control}><label for="qS">Shots</label>
       <select id="qS" bind:value={shots} disabled={busy || !server}><option value={256}>256</option><option value={1024}>1024</option><option value={4096}>4096</option></select></div>
-    <button class={css.runButton} onclick={go} disabled={busy || server === undefined}>{busy ? 'Running…' : server ? 'Run on Qiskit' : 'Show saved run'}</button>
+    <button class={css.runButton} onclick={go} disabled={busy || server === undefined}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>{busy ? 'Running…' : server ? 'Run on Qiskit' : 'Show saved run'}</button>
   </div>
 
   {#if server === undefined}
