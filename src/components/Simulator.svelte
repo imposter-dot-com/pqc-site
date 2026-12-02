@@ -185,6 +185,9 @@
       </div>
 
       <div class={css.tabPanel} role="tabpanel" id="lc-panel-2" aria-labelledby="lc-tab-2" class:hidden={tab !== 2}>
+        <div class={css.expandRow}>
+          <button class={css.expandButton} id="expand" aria-pressed="false">Open full circuit</button>
+        </div>
         <div id="circuit" class={css.circuitSvg}></div>
         <div class={shared.caption} id="circCap"></div>
       </div>

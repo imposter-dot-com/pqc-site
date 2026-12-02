@@ -12,6 +12,7 @@ import { ShimmeringText } from '@/components/shimmering-text';
 import { shorActions, shorLesson, type ShorModel } from '@/lib/lesson/shor-lesson';
 import { setTheme, themeStore } from '@/lib/lesson/theme';
 import { clamp, ease, seg } from '@/lib/lesson/iso';
+import { circuitSvg } from '@/lib/ui/circuit';
 import { lessonStyles as css } from '@/styles/lesson';
 import { Timeline, usePalette, useStore, type Palette } from './parts';
 import { STAGE } from '@/lib/ui/palette';
@@ -135,7 +136,10 @@ export default function ShorScene({ simple = false }: { simple?: boolean }) {
         </div>
       </div>
 
-      <CircuitTrack m={m} view={view} p={p} pal={pal} />
+      <div className={css.trackWrap}>
+        <CircuitTrack m={m} view={view} p={p} pal={pal} />
+        <InsideGates m={m} view={view} />
+      </div>
 
       <div className={css.chartArea} style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <div className={css.chartPanel}>
@@ -169,6 +173,27 @@ export default function ShorScene({ simple = false }: { simple?: boolean }) {
 
 // which picture a step shows: steps that share one keep it, and it reshapes; a new picture crossfades in
 const pictureOf = (view: number): string => view === GOAL ? 'tiles' : view === FIND_R ? 'fraction' : view === BREAK ? 'lock' : 'register';
+
+// ---- the gates inside U and the QFT, in a panel that opens over the chart ----
+
+// the stage that is running (0 superposition, 1 multiplication, 2 QFT, 3 measure) gets the highlight, like in the circuit tab
+const STAGE_OF: Record<string, number> = { H: 0, U: 1, M2: 1, QFT: 2, M1: 3 };
+
+function InsideGates({ m, view }: { m: ShorModel | null; view: number }) {
+  const col = view >= 0 ? STEP_COL[view] : null;
+  const stage = col ? (STAGE_OF[col] ?? -1) : -1;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className={css.insideRow}>
+        <button className={css.insideButton} aria-pressed={open} onClick={() => setOpen(!open)}>{open ? 'Close full circuit' : 'Open full circuit'}</button>
+      </div>
+      {open && (m
+        ? <div className={css.insidePanel} dangerouslySetInnerHTML={{ __html: circuitSvg(m.t, stage, true, m.n) }} />
+        : <div className={css.insidePanel}>Press Run first, so there is a key to show the gates for.</div>)}
+    </>
+  );
+}
 
 // ---- the circuit, with a playhead ----
 
@@ -226,6 +251,7 @@ function CircuitTrack({ m, view, p, pal }: { m: ShorModel | null; view: number; 
           {label(X(COLS.U), loopY, m ? `× ${m.a}ˣ mod ${m.N}` : '× aˣ mod N')}
           {/* read the loop register */}
           {meter(X(COLS.M2), loopY, 'm2')}
+          <text x={X(COLS.M2)} y={loopY - 14} textAnchor="middle" fontSize="10" fill="var(--ls-muted)">keeps one value</text>
           {/* the QFT on the counting qubits */}
           <rect x={X(COLS.QFT) - 34} y={ys[0]! - G / 2} width="68" height={ys[2]! - ys[0]! + G} rx="4" fill={c.qft} />
           {label(X(COLS.QFT), (ys[0]! + ys[2]!) / 2, 'QFT†')}

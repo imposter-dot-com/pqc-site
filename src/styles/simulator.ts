@@ -34,7 +34,12 @@ export const simulatorStyles = {
   explorerValue: tw('min-w-[44px]', 'text-center font-mono text-[24px] font-bold tabular-nums'),
   stepButton: shared.button.icon,
   // whether this a can crack N (add badgeGood or badgeBad): a label as well as a colour
-  badge: tw('ml-1 inline-flex items-center', 'px-2.5 py-1', 'text-[14px] font-semibold whitespace-nowrap', 'rounded-full border'),
+  badge: tw(
+    'ml-1 inline-flex items-center',
+    'px-2.5 py-1',
+    'text-[14px] font-semibold whitespace-nowrap',
+    'rounded-full border',
+  ),
   badgeGood: tw('border-good-line bg-good text-good-ink'),
   badgeBad: tw('border-warn-line bg-warn text-warn-ink'),
   // "More": a popover with the simulation mode and the noise sliders
@@ -43,8 +48,10 @@ export const simulatorStyles = {
   popover: tw(
     'absolute top-[calc(100%+8px)] left-0 z-20 w-[380px] max-w-[calc(100vw-48px)]',
     'flex flex-col gap-1 px-5 pt-2 pb-4',
-    card, 'shadow-[0_8px_24px_rgba(16,24,40,.12)]',
-    'origin-top-left transition-[opacity,transform,visibility] duration-150', ease,
+    card,
+    'shadow-[0_8px_24px_rgba(16,24,40,.12)]',
+    'origin-top-left transition-[opacity,transform,visibility] duration-150',
+    ease,
   ),
   popoverOpen: tw('visible scale-100 opacity-100'),
   popoverClosed: tw('pointer-events-none invisible scale-[.97] opacity-0 duration-100'),
@@ -68,19 +75,35 @@ export const simulatorStyles = {
   panel: tw(card, 'px-6 py-5'),
 
   // section 1: the loop
-  verdict: tw('mt-4 px-4 py-3', 'text-[15px] leading-[1.6]', 'rounded-lg border empty:hidden', 'transition-colors duration-200'),
+  verdict: tw(
+    'mt-4 px-4 py-3',
+    'text-[15px] leading-[1.6]',
+    'rounded-lg border empty:hidden',
+    'transition-colors duration-200',
+  ),
   verdictGood: tw('border-good-line bg-good text-good-ink'),
   verdictBad: tw('border-warn-line bg-warn text-warn-ink'),
 
   // section 2: the result under the scene
-  result: tw(card, 'grid grid-cols-[minmax(0,280px)_minmax(0,1fr)_auto] items-center gap-6', 'px-6 py-5', 'max-[900px]:grid-cols-1'),
+  result: tw(
+    card,
+    'grid grid-cols-[minmax(0,280px)_minmax(0,1fr)_auto] items-center gap-6',
+    'px-6 py-5',
+    'max-[900px]:grid-cols-1',
+  ),
   resultLabel: tw('m-0! mb-1!', 'text-[14px] font-medium text-muted'),
   resultMessage: tw('font-mono text-[32px] leading-[1.1] font-bold tracking-[.04em] [word-break:break-all]'),
   resultFacts: tw('grid grid-cols-3 gap-x-6 gap-y-1', 'text-right', 'max-[900px]:text-left'),
   factLabel: tw('block', 'text-[13px] font-medium text-muted'),
   factValue: tw('block', 'font-mono text-[20px] font-semibold tabular-nums'),
   // "Show each step": opens with its height
-  stepsToggle: tw('col-span-full justify-self-start', 'inline-flex items-start gap-1.5', 'px-0 py-0', 'text-left text-[15px] font-medium text-accent', 'border-0 bg-transparent hover:bg-transparent hover:underline'),
+  stepsToggle: tw(
+    'col-span-full justify-self-start',
+    'inline-flex items-start gap-1.5',
+    'px-0 py-0',
+    'text-left text-[15px] font-medium text-accent',
+    'border-0 bg-transparent hover:bg-transparent hover:underline',
+  ),
   stepsChevron: tw('inline-block transition-transform duration-200', ease),
   collapse: tw('col-span-full grid transition-[grid-template-rows,opacity] duration-200', ease),
   collapseOpen: tw('grid-rows-[1fr] opacity-100'),
@@ -97,13 +120,18 @@ export const simulatorStyles = {
   tab: tw(
     'flex-none',
     'px-4 pt-2 pb-3',
-    'text-[15px] font-medium text-muted whitespace-nowrap',
+    'text-[15px] font-medium whitespace-nowrap text-muted',
     'rounded-none border-0 bg-transparent',
     'transition-colors duration-100 hover:bg-transparent hover:text-ink',
   ),
   tabOn: tw('text-ink!'),
   // the line under the open tab; it slides to the tab you click
-  tabIndicator: tw('pointer-events-none absolute bottom-0 h-0.5', 'rounded-full bg-accent', 'transition-[left,width] duration-200', ease),
+  tabIndicator: tw(
+    'pointer-events-none absolute bottom-0 h-0.5',
+    'rounded-full bg-accent',
+    'transition-[left,width] duration-200',
+    ease,
+  ),
   tabPanel: tw(card, 'mt-4 px-6 py-5', 'animate-[fade-in_150ms_ease-out]'),
   // the four stages of the register: a segmented control (same data, different view)
   tabs: tw('inline-flex flex-wrap gap-1', 'mb-4 p-1', 'rounded-[10px] bg-panel2'),
@@ -117,6 +145,15 @@ export const simulatorStyles = {
   // the real-hardware tab
   hardware: tw('flex flex-col gap-8'),
   subTitle: tw('m-0 mb-3', 'text-[17px] font-semibold'),
+  // the circuit drawing when a box is opened up: taller, so no height limit
+  circuitSvgOpen: tw('overflow-x-auto', '[&_svg]:block [&_svg]:max-w-none'),
+  // the two buttons that open up U and the QFT
+  expandRow: tw('flex flex-wrap gap-2', 'mb-2'),
+  // one of them (lit while its box is open)
+  expandButton: tw(
+    shared.button.small,
+    'aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent',
+  ),
   hardwareTable: tw('[&_small]:font-normal [&_small]:text-muted [&_td]:align-top [&_th]:align-top'),
   sources: tw('flex flex-col gap-2.5', 'm-0 pl-6', 'text-[15px] leading-[1.6] text-muted', 'marker:text-ink'),
   sourceLink: tw('text-accent underline underline-offset-2'),
@@ -127,7 +164,11 @@ export const simulatorStyles = {
   fadeIn: tw('animate-[fade-in_180ms_cubic-bezier(0.16,1,0.3,1)]'),
 
   // ---- "How it works" ----
-  explainerPopup: tw('relative block overflow-auto', 'max-h-full w-[min(760px,100%)] p-7', 'rounded-2xl bg-bg'),
+  explainerPopup: tw(
+    'relative block overflow-auto',
+    'max-h-full w-[min(760px,100%)] p-7',
+    'rounded-2xl bg-bg',
+  ),
   explainerTitle: tw('m-0 mb-4', 'text-[22px]'),
   explainerList: tw('flex list-none flex-col gap-3.5', 'm-0 mb-[18px] p-0'),
   example: tw('mb-3.5 px-[18px] py-3.5', 'rounded-xl border border-line bg-white'),
