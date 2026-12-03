@@ -182,6 +182,14 @@ function stepBase(a: number, dir: 1 | -1, N: number): number {
   return a;
 }
 
+// a random a, as Shor's algorithm really starts: any a that shares no factor with N (and not the one shown now).
+// it may not work, and the loop panel then shows why, just like a failed first try of the real algorithm
+function randomBase(N: number, avoid: number | null): number | null {
+  const pool: number[] = [];
+  for (let b = 2; b <= N - 2; b++) if (S.gcd(b, N) === 1 && b !== avoid) pool.push(b);
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)]! : avoid;
+}
+
 // whether this a cracks N, worked out in full
 function verdictFor(a: number, N: number, r: number): { ok: boolean; html: string } {
   if (r % 2 === 1) return { ok: false, html: `<b>This a can't crack ${N}.</b> Its loop is ${r} steps, an odd number, so there is no halfway point to use. Try another a.` };
@@ -564,7 +572,7 @@ function showHeld(reason: string, userA: number | null, noise: { readout: number
   setText('privkey', 'hidden');
 
   let why = 'Unlucky pick of a. Run again.';
-  if (userA && rsa && !aWorks(userA, rsa.N)) why = `a = ${userA} can't crack this N (see the loop panel). Pick another a with − and +.`;
+  if (userA && rsa && !aWorks(userA, rsa.N)) why = `a = ${userA} can't crack this N (see the loop panel). Pick another a with − and +, or 🎲 for a random one.`;
   if (noise.readout > 0 || noise.gate2 > 0) why = 'Too much noise, or just unlucky. Try again or lower the noise.';
   setStatus('held', 'RSA held this time', `${why} (${reason})`);
   setText('resultMsg', 'still locked');
@@ -981,6 +989,7 @@ export function initSimulator(): void {
   const step = (dir: 1 | -1): void => { if (rsa && baseA) explore(stepBase(baseA, dir, rsa.N), true); };
   $<HTMLButtonElement>('aDown').onclick = () => step(-1);
   $<HTMLButtonElement>('aUp').onclick = () => step(1);
+  $<HTMLButtonElement>('aRandom').onclick = () => { if (rsa) explore(randomBase(rsa.N, baseA), true); };
   // with a − or + button focused, the arrow keys step a too
   $('explorer').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); }

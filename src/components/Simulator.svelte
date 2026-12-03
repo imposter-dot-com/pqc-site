@@ -81,6 +81,7 @@
           <button id="aDown" class={css.stepButton} aria-label="smaller a">−</button>
           <span id="aShow" class={css.explorerValue} aria-live="polite">-</span>
           <button id="aUp" class={css.stepButton} aria-label="bigger a">+</button>
+          <button id="aRandom" class={css.stepButton} aria-label="random a" title="Pick a random a, as Shor's algorithm does">🎲</button>
           <span id="aBadge" class={css.badge}></span>
         </div>
       </div>
