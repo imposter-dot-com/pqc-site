@@ -1,12 +1,13 @@
 <script lang="ts">
   import { realSuite, MLKEM_PUBLIC_LEN } from '../lib/crypto/suite.ts';
-  import { generateReceiverKeys, publicBundle, encryptFile, decryptFile, parseFile } from '../lib/crypto/hybrid.ts';
+  import { establish, buildHeader, sealWithKey, decryptFile, parseFile, NONCE_LEN } from '../lib/crypto/hybrid.ts';
   import type { ReceiverKeys, Parsed } from '../lib/crypto/hybrid.ts';
-  import { toHex, equalBytes } from '../lib/crypto/bytes.ts';
+  import { toHex, equalBytes, randomBytes } from '../lib/crypto/bytes.ts';
+  import type { EncryptRun, KeysRun } from '../lib/ui/encrypt-viz.ts';
+  import EncryptViz from './EncryptViz.svelte';
+  import KeysViz from './KeysViz.svelte';
   import { shared } from '../styles/shared.ts';
   import { encryptStyles as css } from '../styles/encrypt.ts';
-
-  interface Step { name: string; ms: number; bytes?: number }
 
   // why Eve cannot just guess: the file key is 256 bits, so there are 2^256 keys to try.
   // (an illustration: it assumes a machine that tries a billion billion keys every second, which does not exist)
@@ -21,11 +22,13 @@
   const yearsGrover = 2 ** (KEY_BITS / 2) / GUESSES_PER_SECOND / SECONDS_PER_YEAR;
 
   let keys = $state<ReceiverKeys | null>(null);
-  let keyMs = $state(0);
+  // the bytes of the last key generation, for its step-by-step picture
+  let keysRun = $state<KeysRun | null>(null);
   let fileName = $state('');
   let plain: Uint8Array | null = null;
   let blob = $state<Uint8Array | null>(null);
-  let steps = $state<Step[]>([]);
+  // the bytes of the last encryption, for the step-by-step picture
+  let run = $state<EncryptRun | null>(null);
   let result = $state<{ ok: boolean; text: string } | null>(null);
   let error = $state('');
   let url = $state('');
@@ -35,8 +38,7 @@
   // which button is working right now (all buttons wait while one works), and what the last click did
   let working = $state<'' | 'keys' | 'encrypt' | 'decrypt'>('');
   const busy = $derived(working !== '');
-  let keyNote = $state('');
-  let encryptNote = $state('');
+  let keysCleared = $state(false);   // a new key pair threw away the old encrypted file
 
   const parsed = $derived<Parsed | null>(blob ? parseFile(blob) : null);
   const fmt = (n: number): string => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`;
@@ -63,28 +65,45 @@
     error = ''; working = 'keys'; forgetRecovered();
     const hadFile = !!blob;
     try {
-      const t = performance.now();
-      keys = await generateReceiverKeys(realSuite);
-      keyMs = performance.now() - t; blob = null; result = null; steps = []; encryptNote = '';
-      keyNote = `Created Bob's keys: an X25519 pair and an ML-KEM-768 pair, in ${keyMs.toFixed(1)} ms. The ${fmt(publicBundle(keys).length)} of public keys can be shared. The private halves stay in this page's memory.` +
-        (hadFile ? ' The earlier encrypted file was cleared, because it belonged to the old keys.' : '');
+      // the same steps as generateReceiverKeys in hybrid.ts, timed one by one for the picture
+      let t = performance.now();
+      const x = await realSuite.dh.keygen();
+      const xMs = performance.now() - t;
+      t = performance.now();
+      const m = await realSuite.kem.keygen();
+      const mMs = performance.now() - t;
+      keys = { pkM: m.publicKey, skM: m.secretKey, pkX: x.publicKey, skX: x.secretKey };
+      keysRun = { pkX: x.publicKey, skXLen: x.secretKey.length, pkM: m.publicKey, skMLen: m.secretKey.length, ms: [xMs, mMs] };
+      blob = null; result = null; run = null; keysCleared = hadFile;
     } catch (e) { error = String(e); }
     working = '';
   }
   async function onFile(ev: Event): Promise<void> {
     const f = (ev.target as HTMLInputElement).files?.[0];
     if (!f) return;
-    fileName = f.name; fileType = f.type; plain = new Uint8Array(await f.arrayBuffer()); blob = null; result = null; steps = []; encryptNote = ''; forgetRecovered();
+    fileName = f.name; fileType = f.type; plain = new Uint8Array(await f.arrayBuffer()); blob = null; result = null; run = null; forgetRecovered();
   }
   async function doEncrypt(): Promise<void> {
     error = ''; result = null; forgetRecovered();
     if (!keys || !plain) { error = 'Generate the receiver keys and choose a file first.'; return; }
-    working = 'encrypt'; steps = [];
+    working = 'encrypt'; run = null;
     try {
-      blob = await encryptFile(realSuite, keys, plain, (name, ms, bytes) => { steps = [...steps, { name, ms, bytes }]; });
+      // the same steps as encryptFile in hybrid.ts, done here so the picture can show the bytes in between
+      const ms: number[] = [];
+      const est = await establish(realSuite, keys, (_name, t) => { ms.push(t); });
+      const t = performance.now();
+      const nonce = randomBytes(NONCE_LEN);
+      const header = buildHeader(est.ctM, est.ephPub, nonce);
+      blob = await sealWithKey(est.key, header, nonce, plain);
+      ms.push(performance.now() - t);
+      const head = Math.min(16, plain.length);
+      run = {
+        fileName, bobX: keys.pkX, ephPub: est.ephPub, ssX: est.ssX, bobMLen: keys.pkM.length, ctM: est.ctM, ssM: est.ssM, key: est.key,
+        plainHead: plain.slice(0, head), cipherHead: blob.slice(header.length, header.length + head), tag: blob.slice(-16),
+        plainLen: plain.length, blobLen: blob.length, ms,
+      };
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(new Blob([blob as unknown as BlobPart], { type: 'application/octet-stream' }));
-      encryptNote = `Encrypted ${fileName} (${fmt(plain.length)}) into ${fileName}.pqenc (${fmt(blob.length)}) with AES-256-GCM. The key was made from both of Bob's key exchanges, so opening the file takes both of his private keys.`;
     } catch (e) { error = String(e); }
     working = '';
   }
@@ -111,19 +130,12 @@
   <div class={css.column}>
     <div class={shared.flowPanel}>
       <h2 class={shared.panelTitle}>Bob creates his keys</h2>
-      <p class={shared.caption}>Bob (the receiver) makes an X25519 and an ML-KEM-768 key pair and shares the public halves. They don't encrypt the file directly. They let the sender agree on a fresh AES key in the next step, and Bob's private halves open the file at the end. The keys stay in this page's memory.</p>
+      <p class={shared.caption}>Bob (the receiver) makes two key pairs and shares only the public halves.</p>
       <button class={shared.button.secondary} onclick={genKeys} disabled={busy}>{working === 'keys' ? 'Creating keys…' : "Create Bob's keys"}</button>
-      {#if keyNote}<div class={shared.resultGood}>{keyNote}</div>{/if}
+      {#if keysRun}<KeysViz run={keysRun} />{/if}
       {#if keys}
-        <div class={css.tiles}>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>Public key bundle</b><span class={shared.kvValue}>{publicBundle(keys).length} B</span></div>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>ML-KEM-768 public</b><span class={shared.kvValue}>{keys.pkM.length} B</span></div>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>X25519 public</b><span class={shared.kvValue}>{keys.pkX.length} B</span></div>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>Key generation</b><span class={shared.kvValue}>{keyMs.toFixed(1)} ms</span></div>
-        </div>
-        <p class={shared.caption}>The main cost of the hybrid is size, not time. The <a href="/benchmark">benchmark</a> compares it with RSA-2048 and plain X25519.</p>
-        <div class={css.subheading}>Public key bundle (first 48 bytes)</div>
-        <div class={css.hexBox}>{toHex(publicBundle(keys).slice(0, 48))}...</div>
+        {#if keysCleared}<p class={shared.caption}>New keys, so the old encrypted file was cleared.</p>{/if}
+        <p class={shared.caption}>The hybrid costs size, not time: see the <a href="/benchmark">benchmark</a>.</p>
         {#if keys.pkM.length !== MLKEM_PUBLIC_LEN}<div class={shared.resultFail}>Unexpected ML-KEM public key size.</div>{/if}
       {/if}
     </div>
@@ -134,31 +146,8 @@
       <input type="file" onchange={onFile}>
       <button class="{shared.button.primary} w-full" onclick={doEncrypt} disabled={busy || !keys || !fileName}>{working === 'encrypt' ? 'Encrypting…' : 'Encrypt ' + (fileName || 'file')}</button>
       {#if !keys}<p class={shared.caption}>Create Bob's keys first, then choose a file.</p>{:else if !fileName}<p class={shared.caption}>Choose a file to encrypt.</p>{/if}
-      {#if encryptNote}<div class={shared.resultGood}>{encryptNote}</div>{/if}
-      {#if steps.length}
-        <div class={css.subheading}>What happened, step by step</div>
-        <div class={css.stepGrid}>
-          {#each steps as s}
-            <div class={css.stepCard}><b class={css.stepName}>{s.name}</b><span class={css.stepDetail}>{s.ms.toFixed(2)} ms{s.bytes !== undefined ? ' · ' + fmt(s.bytes) : ''}</span></div>
-          {/each}
-        </div>
-      {/if}
-      {#if blob && parsed}
-        <div class={css.tiles}>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>Original</b><span class={shared.kvValue}>{fmt(plain?.length ?? 0)}</span></div>
-          <div class={shared.kvCell}><b class={shared.kvLabel}>Encrypted file</b><span class={shared.kvValue}>{fmt(blob.length)}</span></div>
-        </div>
-        <div class={css.subheading}>File header (this travels with the file)</div>
-        <div class={css.headerBox}>
-          {#each [
-            ['File type and version', 'PQE1, version ' + blob[4], 'text-warn-ink'],
-            [`ML-KEM ciphertext (${parsed.ctM.length} bytes, first 24 shown)`, toHex(parsed.ctM.slice(0, 24)) + '…', 'text-violet'],
-            ['Ephemeral X25519 key (32 bytes)', toHex(parsed.ephPub), 'text-teal-ink'],
-            ['AES-GCM nonce (12 bytes)', toHex(parsed.nonce), 'text-green'],
-          ] as [label, value, color]}
-            <div><span class={css.headerLabel}>{label}</span><span class="{css.headerValue} {color}">{value}</span></div>
-          {/each}
-        </div>
+      {#if run}<EncryptViz {run} />{/if}
+      {#if blob}
         <p><a class="font-semibold" href={url} download={fileName + '.pqenc'}>Download {fileName}.pqenc</a></p>
       {/if}
       {#if error}<div class={shared.resultFail}>{error}</div>{/if}
