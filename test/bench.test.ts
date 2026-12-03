@@ -1,6 +1,6 @@
 // run with: node test/bench.test.ts
 // checks the benchmark code: the statistics, the measured sizes, and that a tiny run produces sane numbers.
-import { stats, measureSizes, runBenchmark, toMarkdown, hybridVsX25519, SCHEMES, OPS } from '../src/lib/crypto/bench.ts';
+import { stats, measureSizes, runBenchmark, toMarkdown, hybridVsX25519, connectionSteps, SCHEMES, OPS } from '../src/lib/crypto/bench.ts';
 import { check, done } from './check.ts';
 
 const s = stats([5, 1, 4, 2, 3], 2);
@@ -24,6 +24,11 @@ check('a run covers every scheme', results.length === SCHEMES.length);
 check('every operation has 3 positive samples', results.every(r => OPS.every(o => r.ops[o].n === 3 && r.ops[o].min > 0)));
 check('quartiles are in order', results.every(r => OPS.every(o => r.ops[o].p25 <= r.ops[o].median && r.ops[o].median <= r.ops[o].p75)));
 check('progress is reported for each operation', steps >= SCHEMES.length * OPS.length);
+// per connection: RSA reuses its key, so its connection cost leaves out key generation; the others make a fresh pair
+check('RSA: a connection is encapsulate + decapsulate only', connectionSteps(SCHEMES.find(sc => sc.id === 'rsa')!).join() === 'encaps,decaps');
+check('X25519, ML-KEM, hybrid: a connection includes key generation', SCHEMES.filter(sc => sc.id !== 'rsa').every(sc => connectionSteps(sc).join() === 'keygen,encaps,decaps'));
+const rsaR = results.find(r => r.scheme.id === 'rsa')!;
+check('RSA: a connection is much cheaper than making its key', rsaR.ops.connection.median * 5 < rsaR.ops.keygen.median, [rsaR.ops.connection.median, rsaR.ops.keygen.median]);
 const c = hybridVsX25519(results);
 check('hybrid sends 2,272 more bytes than X25519 (2,336 vs 64)', c?.extraBytes === 2272 && c.h.sizes.onWire === 2336, c?.extraBytes);
 const md = toMarkdown(results, [['CPU', 'test']]);

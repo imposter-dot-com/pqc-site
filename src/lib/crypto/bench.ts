@@ -16,20 +16,29 @@ import type { ReceiverKeys } from './hybrid.ts';
 import { concat, equalBytes, randomBytes } from './bytes.ts';
 
 export type SchemeId = 'rsa' | 'x25519' | 'mlkem' | 'hybrid';
-export type Op = 'keygen' | 'encaps' | 'decaps' | 'exchange';
-export const OPS: Op[] = ['keygen', 'encaps', 'decaps', 'exchange'];
+export type Op = 'keygen' | 'encaps' | 'decaps' | 'connection';
+export const OPS: Op[] = ['keygen', 'encaps', 'decaps', 'connection'];
 export const OP_NAMES: Record<Op, string> = {
   keygen: 'Key generation',
   encaps: 'Encapsulate',
   decaps: 'Decapsulate',
-  exchange: 'Full exchange', // keygen + encapsulate + decapsulate, one after the other
+  connection: 'Per connection', // what one new connection pays: see connectionSteps
 };
+
+// the steps one new connection runs. X25519 and ML-KEM make a fresh key pair for every connection (as TLS 1.3 does),
+// so all three. RSA key exchange reused one long-term key, made once, so a connection only encrypts and decrypts.
+// (counting RSA's key generation on every connection would make RSA look about 100 times slower than it was in use)
+export function connectionSteps(s: Scheme): Op[] {
+  return s.reusesKey ? ['encaps', 'decaps'] : ['keygen', 'encaps', 'decaps'];
+}
 
 interface Keys { pub: unknown; priv: unknown; pubBytes: Uint8Array }
 export interface Scheme {
   id: SchemeId;
   name: string;
   library: string;
+  native: boolean;     // compiled code (Web Crypto) rather than JavaScript
+  reusesKey: boolean;  // one long-term key pair for many connections, instead of a fresh one each time
   keygen(): Promise<Keys>;
   encaps(pub: unknown): Promise<{ ct: Uint8Array; ss: Uint8Array }>;
   decaps(priv: unknown, ct: Uint8Array): Promise<Uint8Array>;
@@ -40,7 +49,7 @@ const buf = (b: Uint8Array): BufferSource => b as unknown as BufferSource;
 const RSA_PARAMS: RsaHashedKeyGenParams = { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
 
 const rsa: Scheme = {
-  id: 'rsa', name: 'RSA-2048', library: 'Web Crypto, RSA-OAEP with SHA-256 (native code)',
+  id: 'rsa', name: 'RSA-2048', library: 'Web Crypto, RSA-OAEP with SHA-256 (native code)', native: true, reusesKey: true,
   async keygen() {
     const k = await subtle().generateKey(RSA_PARAMS, true, ['encrypt', 'decrypt']);
     // the public key as it would be sent: SubjectPublicKeyInfo, 294 bytes
@@ -57,7 +66,7 @@ const rsa: Scheme = {
 };
 
 const x: Scheme = {
-  id: 'x25519', name: 'X25519', library: '@noble/curves (JavaScript)',
+  id: 'x25519', name: 'X25519', library: '@noble/curves (JavaScript)', native: false, reusesKey: false,
   async keygen() { const k = x25519.keygen(); return { pub: k.publicKey, priv: k.secretKey, pubBytes: k.publicKey }; },
   async encaps(pub) {
     const eph = x25519.keygen();
@@ -67,14 +76,14 @@ const x: Scheme = {
 };
 
 const mlkem: Scheme = {
-  id: 'mlkem', name: 'ML-KEM-768', library: '@noble/post-quantum (JavaScript)',
+  id: 'mlkem', name: 'ML-KEM-768', library: '@noble/post-quantum (JavaScript)', native: false, reusesKey: false,
   async keygen() { const k = ml_kem768.keygen(); return { pub: k.publicKey, priv: k.secretKey, pubBytes: k.publicKey }; },
   async encaps(pub) { const e = ml_kem768.encapsulate(pub as Uint8Array); return { ct: e.cipherText, ss: e.sharedSecret }; },
   async decaps(priv, ct) { return ml_kem768.decapsulate(ct, priv as Uint8Array); },
 };
 
 const hybrid: Scheme = {
-  id: 'hybrid', name: 'X25519 + ML-KEM-768', library: "this site's hybrid.ts: both of the above + HKDF-SHA256 (Web Crypto)",
+  id: 'hybrid', name: 'X25519 + ML-KEM-768', library: "this site's hybrid.ts: both of the above + HKDF-SHA256 (Web Crypto)", native: false, reusesKey: false,
   async keygen() { const k = await generateReceiverKeys(realSuite); return { pub: k, priv: k, pubBytes: publicBundle(k) }; },
   async encaps(pub) {
     const e = await establish(realSuite, pub as ReceiverKeys);
@@ -166,7 +175,9 @@ export async function runBenchmark(o: BenchOptions, onProgress?: (p: Progress) =
       keygen: () => s.keygen(),
       encaps: () => s.encaps(k.pub),
       decaps: () => s.decaps(k.priv, e.ct),
-      exchange: async () => { const k2 = await s.keygen(); const e2 = await s.encaps(k2.pub); return s.decaps(k2.priv, e2.ct); },
+      connection: s.reusesKey
+        ? async () => { const e2 = await s.encaps(k.pub); return s.decaps(k.priv, e2.ct); }
+        : async () => { const k2 = await s.keygen(); const e2 = await s.encaps(k2.pub); return s.decaps(k2.priv, e2.ct); },
     };
     const ops = {} as Record<Op, Stats>;
     for (const op of OPS) {
@@ -191,7 +202,7 @@ export function fmtMs(ms: number): string {
 export function hybridVsX25519(results: Result[]): { x: Result; h: Result; extraMs: number; extraBytes: number } | null {
   const xr = results.find(r => r.scheme.id === 'x25519'), hr = results.find(r => r.scheme.id === 'hybrid');
   if (!xr || !hr) return null;
-  return { x: xr, h: hr, extraMs: hr.ops.exchange.median - xr.ops.exchange.median, extraBytes: hr.sizes.onWire - xr.sizes.onWire };
+  return { x: xr, h: hr, extraMs: hr.ops.connection.median - xr.ops.connection.median, extraBytes: hr.sizes.onWire - xr.sizes.onWire };
 }
 
 // the results as a markdown report, with the machine they came from
@@ -205,8 +216,9 @@ export function toMarkdown(results: Result[], env: Array<[string, string]>): str
   lines.push('', 'Samples per cell (each sample is the average of a batch of runs):', '');
   for (const r of results) lines.push(`- ${r.scheme.name}: ${OPS.map(o => `${OP_NAMES[o]} ${r.ops[o].n} × ${r.ops[o].batch}`).join(', ')}`);
   const c = hybridVsX25519(results);
-  if (c) lines.push('', `End to end, the hybrid sends ${c.h.sizes.onWire} bytes instead of ${c.x.sizes.onWire} (+${c.extraBytes}) and a full exchange takes ${fmtMs(c.h.ops.exchange.median)} ms instead of ${fmtMs(c.x.ops.exchange.median)} ms (+${fmtMs(c.extraMs)} ms).`);
-  lines.push('', 'Libraries:', '');
+  if (c) lines.push('', `End to end, the hybrid sends ${c.h.sizes.onWire} bytes instead of ${c.x.sizes.onWire} (+${c.extraBytes}) and a connection takes ${fmtMs(c.h.ops.connection.median)} ms instead of ${fmtMs(c.x.ops.connection.median)} ms (+${fmtMs(c.extraMs)} ms).`);
+  lines.push('', 'Per connection: X25519, ML-KEM and the hybrid make a fresh key pair each time (keygen + encapsulate + decapsulate). RSA reuses one long-term key, so only encapsulate + decapsulate.');
+  lines.push('', 'Libraries (JavaScript is much slower than compiled code such as OpenSSL, so compare JavaScript rows with each other, not with native ones):', '');
   for (const r of results) lines.push(`- ${r.scheme.name}: ${r.scheme.library}`);
   return lines.join('\n') + '\n';
 }

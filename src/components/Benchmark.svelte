@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { SCHEMES, OPS, OP_NAMES, PRESETS, measureSizes, runBenchmark, fmtMs, hybridVsX25519 } from '../lib/crypto/bench.ts';
+  import { SCHEMES, OPS, OP_NAMES, PRESETS, measureSizes, runBenchmark, fmtMs, hybridVsX25519, connectionSteps } from '../lib/crypto/bench.ts';
   import type { Sizes, Result, SchemeId, Progress, Op } from '../lib/crypto/bench.ts';
   import { shared } from '../styles/shared.ts';
   import { benchmarkStyles as css } from '../styles/benchmark.ts';
@@ -18,7 +18,8 @@
   let error = $state('');
   const cmp = $derived(results ? hybridVsX25519(results) : null);
   const rsaR = $derived(results?.find(r => r.scheme.id === 'rsa') ?? null);
-  // the three steps of an exchange, and their colours in the stacked bars
+  const mlkemR = $derived(results?.find(r => r.scheme.id === 'mlkem') ?? null);
+  // the three steps of an exchange, and their colours in the stacked bars (each bar shows only the steps a connection runs)
   const STEPS: Array<{ op: Op; name: string; cls: string }> = [
     { op: 'keygen', name: 'Key generation', cls: css.segKeygen },
     { op: 'encaps', name: 'Encapsulate', cls: css.segEncaps },
@@ -33,7 +34,7 @@
   const pubBefore = PUBLISHED.before.client + PUBLISHED.before.server;
   const pubAfter = PUBLISHED.after.client + PUBLISHED.after.server;
   const pct = (before: number, after: number): string => `+${Math.round((after / before - 1) * 100)}%`;
-  const maxStack = $derived(Math.max(0.001, ...(results ?? []).map(r => r.ops.exchange.median)));
+  const maxStack = $derived(Math.max(0.001, ...(results ?? []).map(r => r.ops.connection.median)));
 
   onMount(async () => {
     try {
@@ -71,7 +72,7 @@
       <dt class={css.envKey}>Key generation</dt><dd class={css.envValue}>The receiver makes a key pair and sends the public key to the sender. The private key stays with the receiver.</dd>
       <dt class={css.envKey}>Encapsulate</dt><dd class={css.envValue}>The sender uses the public key to make a 32-byte shared secret and a ciphertext, and sends the ciphertext back.</dd>
       <dt class={css.envKey}>Decapsulate</dt><dd class={css.envValue}>The receiver uses the private key to get the same shared secret out of the ciphertext.</dd>
-      <dt class={css.envKey}>Full exchange</dt><dd class={css.envValue}>All three steps in a row.</dd>
+      <dt class={css.envKey}>Per connection</dt><dd class={css.envValue}>What one new connection costs. X25519 and ML-KEM make a fresh key pair every time, so all three steps. RSA reused one long-term key, made once, so only the last two.</dd>
     </dl>
     <p class={shared.caption}>For RSA, encapsulating means encrypting a random 32-byte secret with the public key. For X25519, the ciphertext is the sender's one-time public key.</p>
   </section>
@@ -128,7 +129,7 @@
     {#if cmp && rsaR}
       <section class={shared.flowPanel}>
         <h2 class={css.sectionTitle}>Results</h2>
-        <p class={css.summaryLead}>The hybrid sends much more data than X25519, but takes only slightly more time. RSA-2048 is by far the slowest.</p>
+        <p class={css.summaryLead}>The hybrid sends much more data than X25519, but takes only slightly more time.</p>
         <div class={css.summaryGrid}>
           <div class={css.summaryCard}>
             <span class={css.summaryQuestion}>How much more data does the hybrid send than X25519?</span>
@@ -137,28 +138,29 @@
           </div>
           <div class={css.summaryCard}>
             <span class={css.summaryQuestion}>How much slower is the hybrid than X25519?</span>
-            <span class={css.summaryFigure}>Hybrid: {fmtMs(cmp.h.ops.exchange.median)} ms</span>
-            <p class={css.summaryText}>{fmtMs(Math.abs(cmp.extraMs))} ms {cmp.extraMs >= 0 ? 'slower' : 'faster'} than X25519's {fmtMs(cmp.x.ops.exchange.median)} ms per full exchange. Sending one message across the internet and back usually takes 10 to 100 ms, so the difference is too small to notice.</p>
+            <span class={css.summaryFigure}>Hybrid: {fmtMs(cmp.h.ops.connection.median)} ms</span>
+            <p class={css.summaryText}>{fmtMs(Math.abs(cmp.extraMs))} ms {cmp.extraMs >= 0 ? 'slower' : 'faster'} than X25519's {fmtMs(cmp.x.ops.connection.median)} ms per connection, in JavaScript. Compiled code is far faster still. A round trip across the internet usually takes 10 to 100 ms.</p>
           </div>
           <div class={css.summaryCard}>
-            <span class={css.summaryQuestion}>Which scheme is the slowest?</span>
-            <span class={css.summaryFigure}>RSA-2048: {fmtMs(rsaR.ops.exchange.median)} ms</span>
-            <p class={css.summaryText}>{ratio(rsaR.ops.exchange.median, cmp.h.ops.exchange.median)} times slower than the hybrid's {fmtMs(cmp.h.ops.exchange.median)} ms. Almost all of the time goes into key generation, which has to find two large random prime numbers.</p>
+            <span class={css.summaryQuestion}>What about RSA-2048?</span>
+            <span class={css.summaryFigure}>RSA-2048: {fmtMs(rsaR.ops.connection.median)} ms per connection</span>
+            <p class={css.summaryText}>Fast, because it runs as native code and reuses one key. Making that key takes {fmtMs(rsaR.ops.keygen.median)} ms, but only once. Reusing it is also its weakness: steal the key and every past session opens, which is why TLS 1.3 dropped RSA key exchange.</p>
           </div>
         </div>
-        <p class={shared.caption}>ms = millisecond, one thousandth of a second. Each time is the median of many runs.</p>
+        <p class={shared.caption}>ms = millisecond. Each time is the median of many runs. X25519, ML-KEM and the hybrid run in JavaScript here. Compiled code, as in browsers' own TLS or OpenSSL, runs them many times faster, and the gap between X25519 and ML-KEM can look different there. RSA runs as native code, so it starts with an advantage.</p>
       </section>
     {/if}
 
     <section class={shared.flowPanel}>
-      <h2 class={css.sectionTitle}>Time for one full exchange</h2>
-      <p class={shared.caption}>A longer bar means slower. Each bar is split by step.</p>
+      <h2 class={css.sectionTitle}>Time per connection</h2>
+      <p class={shared.caption}>A longer bar means slower. Each bar is split by step. RSA has no key generation part: its key is made once and reused.</p>
       <div class={css.stackList}>
         {#each results as r}
-          {@const parts = STEPS.map(st => ({ ...st, ms: r.ops[st.op].median }))}
-          {@const total = r.ops.exchange.median}
+          {@const steps = connectionSteps(r.scheme)}
+          {@const parts = STEPS.filter(st => steps.includes(st.op)).map(st => ({ ...st, ms: r.ops[st.op].median }))}
+          {@const total = r.ops.connection.median}
           <div class={css.stackRow}>
-            <span class={css.sizeName}>{r.scheme.name}</span>
+            <span class={css.sizeName}>{r.scheme.name}<small class={css.rowLib}>{r.scheme.native ? 'native code' : 'JavaScript'}</small></span>
             <div class={css.barTrack}>
               <div class={css.stack} style:width="{(total / maxStack) * 100}%">
                 {#each parts as part}<div class="{css.seg} {part.cls}" style:flex-grow={part.ms} title="{part.name}: {fmtMs(part.ms)} ms"></div>{/each}
@@ -177,8 +179,10 @@
       {@const pairs = [
         { title: 'Bytes sent', x: cmp.x.sizes.onWire, h: cmp.h.sizes.onWire, unit: (n: number) => `${n.toLocaleString()} B`,
           note: 'ML-KEM-768 sends a 1,184-byte public key and a 1,088-byte ciphertext. X25519 sends 32 bytes each way.' },
-        { title: 'Time for one full exchange', x: cmp.x.ops.exchange.median, h: cmp.h.ops.exchange.median, unit: (n: number) => `${fmtMs(n)} ms`,
-          note: 'The hybrid runs X25519 and ML-KEM-768 one after the other, then HKDF, so it takes about as long as both added together.' },
+        { title: 'Time per connection', x: cmp.x.ops.connection.median, h: cmp.h.ops.connection.median, unit: (n: number) => `${fmtMs(n)} ms`,
+          note: mlkemR
+            ? `X25519 and ML-KEM-768 alone add up to ${fmtMs(cmp.x.ops.connection.median + mlkemR.ops.connection.median)} ms. The other ${fmtMs(Math.max(0, cmp.h.ops.connection.median - cmp.x.ops.connection.median - mlkemR.ops.connection.median))} ms is the HKDF step, which goes through the browser's async Web Crypto, plus run-to-run noise.`
+            : 'The hybrid runs X25519 and ML-KEM-768 one after the other, then HKDF.' },
       ]}
       <section class={shared.flowPanel}>
         <h2 class={css.sectionTitle}>X25519 vs the hybrid</h2>
@@ -205,8 +209,8 @@
           { name: 'Red Sift', sub: 'Whole TLS handshake', before: PUBLISHED.before.bytes, after: PUBLISHED.after.bytes },
         ] },
         { title: 'Time', unit: (n: number) => `${fmtMs(n)} ms`,
-          note: `Both add little. Ours is longer because this page runs in JavaScript, while OpenSSL is compiled native code. Red Sift's time is client and server CPU time added together.`, rows: [
-          { name: 'This page', sub: 'JavaScript in your browser', before: cmp.x.ops.exchange.median, after: cmp.h.ops.exchange.median },
+          note: `Both add little. Ours is longer because this page runs in JavaScript, while OpenSSL is compiled native code. Red Sift's time is client and server CPU time added together, and they note it is not directly comparable with other setups, so compare how much each grows, not the exact numbers.`, rows: [
+          { name: 'This page', sub: 'JavaScript in your browser', before: cmp.x.ops.connection.median, after: cmp.h.ops.connection.median },
           { name: 'Red Sift', sub: 'OpenSSL, native code', before: pubBefore, after: pubAfter },
         ] },
       ]}
@@ -271,7 +275,8 @@
     <ul class={css.reportList}>
       <li>These numbers measure cost, not security. That ML-KEM resists quantum computers comes from published analysis, not from this page.</li>
       <li>RSA runs in the browser's built-in native code. X25519 and ML-KEM run in JavaScript, which is slower. Part of any speed difference comes from this, not from the algorithms.</li>
-      <li>The hybrid row runs this site's own encryption code, including the HKDF step that combines the two secrets into one. The X25519 row has no such step.</li>
+      <li>The hybrid row runs this site's own encryption code, including the HKDF step that combines the two secrets into one. The X25519 row has no such step. HKDF goes through the browser's Web Crypto, which answers asynchronously, so the hybrid also pays a small fixed wait each time.</li>
+      <li>RSA's per-connection time uses one key for every run, as RSA key exchange did. Its key generation is shown on its own: it looks for random primes, so it varies a lot from run to run.</li>
       <li>To save the results with the CPU model, date and number of runs, use the command line: <code>npm run bench -- --out results.md</code>.</li>
     </ul>
   </section>
