@@ -26,6 +26,9 @@ export const simulatorStyles = {
   keyField: tw('w-[240px] max-[700px]:w-full'),
   messageField: tw('min-w-[180px] flex-1 max-[700px]:w-full'),
   noiseField: tw('w-[420px] max-w-full'),
+  ecField: tw('w-[300px] max-w-full'),
+  // what error correction does to the run, under the settings
+  ecNote: tw('mt-3 mb-0 max-w-[900px]', 'text-[14px] leading-[1.6] text-muted'),
   // the custom primes and their error
   custom: tw('mt-2 grid grid-cols-2 gap-2'),
   fieldError: tw('m-0 mt-1.5 max-w-[240px]', 'text-[14px] leading-[1.4] text-bad-ink', 'empty:hidden'),

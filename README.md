@@ -29,6 +29,7 @@ Pick a toy RSA key and watch a simulated quantum circuit factor it, one step at 
 - Two ways to run the modular exponentiation step: computed directly (fast), or **Full circuit**, built from real X, CNOT and Toffoli gates and simulated gate by gate (N up to 143).
 - Noise settings and presets that use the **real readout and gate errors of IBM quantum computers** (from IBM's published calibration data). A "Toy vs real hardware" pop-up compares the toy key with RSA-2048, estimates what real hardware noise would do to the whole circuit, and lists its sources.
 - An **error correction** panel in the same pop-up: the repetition code (d = 3, 5 or 7) simulated on the real quantum state. Pick an error rate (or IBM's), run one shot to see the noise, the checks and the fix, and compare how often the qubit is lost with and without the code.
+- An **Error correction** setting for the attack itself: pick a surface-code distance d and every gate and readout of the run fails with the logical error rate instead of the chip's. With IBM Heron's noise on the full circuit, almost no shot works bare, about 60% work at d = 21 and over 90% at d = 25, and the page shows the physical-qubit cost.
 
 ![Shor simulator](docs/screenshots/simulator.png)
 
@@ -106,7 +107,7 @@ Other commands:
 npm run build      # static site in dist/
 npm run preview    # serve the built site
 npm run check      # strict type check of .ts, .svelte and .astro files
-npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 24 style-name checks + 31 Qiskit cross-checks + 14 benchmark checks + 26 error-correction checks
+npm test           # 26 simulator + 16 hybrid protocol + 15 elliptic-curve and attack + 26 noise checks + 17 full-circuit checks + 24 style-name checks + 31 Qiskit cross-checks + 14 benchmark checks + 26 error-correction checks + 20 surface-code checks
 npm run test:real  # same protocol with the real ML-KEM-768 + X25519
 npm run bench      # time RSA-2048, X25519, ML-KEM-768 and the hybrid on this machine (--quick, --out file.md)
 ```
@@ -162,6 +163,7 @@ src/
     noise/          real hardware numbers
       ibm-noise.ts    real noise numbers from IBM quantum computers, and where they come from
       error-correction.ts  the repetition code: encode, noise, checks, fix and decode, simulated on the quantum state
+      surface-code.ts  error correction for the whole Shor run: the logical error rate at each code distance, and its qubit cost
       hardware-estimate.ts  a rough estimate of what real hardware noise would do to the circuit
     ui/             page logic, drawing and styling helpers
       simulator.ts    the simulator page logic
@@ -196,6 +198,7 @@ docs/               developer notes and the screenshots above
 - A real attack on RSA-2048 needs a large, fault-tolerant quantum computer that does not exist today. A 2025 estimate by Gidney puts it at under a million noisy qubits ([arXiv:2505.15917](https://arxiv.org/abs/2505.15917)).
 - In the attack demo, X25519 is replaced by a **toy elliptic curve with 229 points**, because no simulator can attack the real curve (about 2²⁵⁵ points; published estimates say roughly 2,300 logical qubits). The Encrypt page still uses the real X25519.
 - Shor's algorithm does not apply to ML-KEM, because there is no hidden loop to find. The ML-KEM experiment gives Shor a scrambled function seeded with the real public key and shows it finds nothing. **That is a real run, but it is not a proof** that ML-KEM is secure. No quantum attack is known, which is not the same as none existing.
+- The Error correction setting does not simulate the physical qubits of the surface code (no computer could). It uses a published rule of thumb for the logical error rate (Gidney and Ekerå 2021) and simulates the circuit's logical qubits with that rate. It takes the chip's two-qubit gate error as the physical error rate.
 - The error-correction panel uses the simplest code, which only fixes bit flips and assumes its checks never fail. Real machines need codes such as the surface code, which also fix phase flips and survive faulty checks.
 - The noise in the simulator is a **simple model**: readout flips and random X/Y/Z errors after individual gates. In **Full circuit** mode (N up to 143) the modular exponentiation is built from real X, CNOT and Toffoli gates and simulated gate by gate, so errors can strike anywhere in it. Above that, and in Fast mode, the modular exponentiation is a shortcut and only the QFT has gate errors. Our circuit is a simple ripple-carry design, not the smallest known, and we do not model the extra swaps real chips need to connect distant qubits.
 - The encryption tool has **not been audited**. Do not use it for real secrets.
