@@ -12,6 +12,7 @@ import { fullEstimate, hardwareEstimate } from '../noise/hardware-estimate.ts';
 import { buildModExp, runFullShot } from '../shor/modexp.ts';
 import type { ModExpCircuit } from '../shor/modexp.ts';
 import { CHIP_CLASSES, classNoise } from '../noise/ibm-noise.ts';
+import { DISTANCES, THRESHOLD, correctedNoise, errorPerOperation, physicalPerLogical } from '../noise/surface-code.ts';
 import { shorActions, shorLesson } from '../lesson/shor-lesson.ts';
 import type { ShorModel } from '../lesson/shor-lesson.ts';
 
@@ -118,6 +119,7 @@ function setupKey(): void {
   resetResults();
   setText('rcSim', `${3 * n} qubits as drawn (t=${t}, n=${n}); ${t + 4 * n + 3} for the full gate-level build`);
   showHardwareEstimate(t, rsa.N);
+  showEcNote();
   const full = $<HTMLSelectElement>('simMode');
   full.querySelector<HTMLOptionElement>('option[value="full"]')!.disabled = rsa.N > FULL_MAX_N;
   if (rsa.N > FULL_MAX_N) full.value = 'fast';
@@ -251,6 +253,14 @@ function noiseNow(): { readout: number; gate1: number; gate2: number } {
   return { readout: value('readout'), gate1: value('gate2') / 30, gate2: value('gate2') };
 }
 
+// the error-correction code distance picked on the page (0 = off)
+const ecDistance = (): number => +$<HTMLSelectElement>('ecLevel').value;
+
+// the noise the run really sees: the chip's noise, or with error correction the (much lower) logical error rate
+function effectiveNoise(): { readout: number; gate1: number; gate2: number } {
+  return correctedNoise(noiseNow(), ecDistance());
+}
+
 // a base a "works" when its loop length r is even and a^(r/2) is not -1 (mod n)
 function pickWorkingBase(N: number): number | null {
   const good: number[] = [];
@@ -279,7 +289,7 @@ function computeAttack(full: boolean): void {
   const N = rsa.N;
   const { n, t } = sizesFor(N);
   const shots = full ? SHOTS_FULL : SHOTS;
-  const noise = noiseNow();
+  const noise = effectiveNoise();
 
   // start with the a from the loop explorer. if it can work, allow two more random bases in case noise spoils it;
   // if it can't, give it one try so you see it fail
@@ -325,7 +335,7 @@ function showOutcome(upto = 3): void {
   if (!last) return;
   const f = last.res.factors;
   if (f.ok) showBroken(f.p, f.q, upto);
-  else if (upto >= 3) showHeld(f.reason, chosenBase(), noiseNow());
+  else if (upto >= 3) showHeld(f.reason, chosenBase(), effectiveNoise());
 }
 
 // everything drawn in its final state
@@ -565,7 +575,9 @@ function showHeld(reason: string, userA: number | null, noise: { readout: number
 
   let why = 'Unlucky pick of a. Run again.';
   if (userA && rsa && !aWorks(userA, rsa.N)) why = `a = ${userA} can't crack this N (see the loop panel). Pick another a with − and +.`;
-  if (noise.readout > 0 || noise.gate2 > 0) why = 'Too much noise, or just unlucky. Try again or lower the noise.';
+  if (noise.readout > 0 || noise.gate2 > 0) why = ecDistance()
+    ? 'Errors still got through the error correction, or just unlucky. Try a bigger d, or run again.'
+    : 'Too much noise, or just unlucky. Try again, lower the noise, or turn on error correction.';
   setStatus('held', 'RSA held this time', `${why} (${reason})`);
   setText('resultMsg', 'still locked');
   setHtml('dec', 'The message is locked with a key, and that key is locked with RSA. Without d, Eve cannot get the key.');
@@ -881,6 +893,36 @@ function renderTable(upto = Infinity): void {
   }
 }
 
+// ---- error correction for the whole run ----
+
+// how often something fails, readable at any size: "0.35% of the time", or "once in 34,000 times"
+const chanceText = (x: number): string =>
+  x >= 0.001 ? `${(x * 100).toPrecision(2)}% of the time` : `once in ${Math.round(1 / x).toLocaleString('en-US', { maximumSignificantDigits: 2 })} times`;
+
+// the "error correction" dropdown: off, or the surface code at each distance
+function fillEcOptions(): void {
+  $<HTMLSelectElement>('ecLevel').innerHTML = '<option value="0">Off (bare qubits)</option>' +
+    DISTANCES.map(d => `<option value="${d}">Surface code, d = ${d} (${physicalPerLogical(d).toLocaleString('en-US')} qubits each)</option>`).join('');
+}
+
+// the line under the settings: what error correction does to this run, and what it costs
+function showEcNote(): void {
+  const note = $('ecNote');
+  const d = ecDistance();
+  note.hidden = !d;
+  if (!d) return;
+  const p = noiseNow().gate2;
+  const logical = errorPerOperation(p, d);
+  const qubits = rsa ? sizesFor(rsa.N).t + 4 * sizesFor(rsa.N).n + 3 : 0; // the qubits of the full gate-level build
+  const cost = qubits ? ` Cost: ${qubits} logical qubits × ${physicalPerLogical(d).toLocaleString('en-US')} = ${(qubits * physicalPerLogical(d)).toLocaleString('en-US')} physical qubits.` : '';
+  let text: string;
+  if (p <= 0) text = 'There is no gate noise to correct. Pick a chip under Noise first.';
+  else if (p >= THRESHOLD) text = `The two-qubit gate error (${(p * 100).toPrecision(2)}%) is above the surface code's threshold of about 1%, so a bigger code only adds more places for errors: each operation would fail ${chanceText(logical)}. Error correction can't help this chip.`;
+  else if (logical >= p) text = `Too small a code for this chip: with d = ${d} each operation fails ${chanceText(logical)}, worse than ${chanceText(p)} with no code. The chip is close to the threshold of about 1%, so ${d === DISTANCES[DISTANCES.length - 1] ? 'it needs a bigger code than this page offers, or a better chip' : 'it needs a bigger d'}.`;
+  else text = `Each gate and each readout now fails ${chanceText(logical)} instead of ${chanceText(p)} (the chip's two-qubit gate error, its worst).${cost} The run still simulates one qubit per logical qubit, with the logical error rate [7].`;
+  note.textContent = text;
+}
+
 // ---- noise presets and the real-hardware estimate ----
 
 // readout error as a percentage with one decimal, like 0.9
@@ -956,7 +998,7 @@ export function initSimulator(): void {
   shorActions.resume = () => shorLesson.set({ paused: false });
   shorActions.setSpeed = (x) => shorLesson.set({ speed: x });
   // changing the message or the quantum settings stops a run that is playing (the key and the base do it in setupKey and explore)
-  for (const id of ['msg', 'simMode', 'noisePreset', 'readout', 'gate2']) $(id).addEventListener('change', stopLive);
+  for (const id of ['msg', 'simMode', 'noisePreset', 'readout', 'gate2', 'ecLevel']) $(id).addEventListener('change', stopLive);
   // space pauses and resumes a run, unless you are typing or on a button
   window.addEventListener('keydown', (e) => {
     const { phase, paused } = shorLesson.get();
@@ -973,6 +1015,7 @@ export function initSimulator(): void {
   });
   fillPresets();
   fillNoisePresets();
+  fillEcOptions();
 
   $<HTMLSelectElement>('preset').onchange = setupKey;
   $<HTMLInputElement>('cp').oninput = setupKey;
@@ -986,14 +1029,15 @@ export function initSimulator(): void {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); }
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1); }
   });
-  $<HTMLSelectElement>('noisePreset').onchange = applyNoisePreset;
+  $<HTMLSelectElement>('noisePreset').onchange = () => { applyNoisePreset(); showEcNote(); };
+  $<HTMLSelectElement>('ecLevel').onchange = showEcNote;
 
   // moving a noise slider yourself switches the preset to "custom"
   for (const id of ['readout', 'gate2']) $<HTMLInputElement>(id).addEventListener('input', () => { $<HTMLSelectElement>('noisePreset').value = 'custom'; });
 
   // keep the number next to each slider up to date
   for (const [slider, label] of [['readout', 'readoutV'], ['gate2', 'gate2V']] as const) {
-    $<HTMLInputElement>(slider).oninput = () => setText(label, $<HTMLInputElement>(slider).value);
+    $<HTMLInputElement>(slider).oninput = () => { setText(label, $<HTMLInputElement>(slider).value); showEcNote(); };
   }
 
   setupKey();

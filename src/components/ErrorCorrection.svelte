@@ -140,6 +140,6 @@
   <p class={shared.caption}>
     <b>Limits.</b> This code only fixes bit flips, and its checks never fail. Real qubits also suffer phase flips, and the checks are built from the same noisy gates.
     Real machines therefore use the surface code [6], which fixes both and needs about 2d² physical qubits per reliable "logical" qubit. It only helps when gate errors are below roughly 1%.
-    IBM Heron's two-qubit error (0.35%) is already below that number. Most of the million noisy qubits in Gidney's RSA-2048 estimate [1] are spent on error correction like this.
+    IBM Heron's two-qubit error (0.35%) is already below that number. Most of the million noisy qubits in Gidney's RSA-2048 estimate [1] are spent on error correction like this. To see the surface code protect the whole attack, pick a d under <b>Error correction</b>, next to the noise setting, and run it.
   </p>
 </div>

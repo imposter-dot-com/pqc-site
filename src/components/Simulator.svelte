@@ -91,6 +91,10 @@
         <label class={css.fieldLabel} for="noisePreset">Noise (real chips make mistakes)</label>
         <select id="noisePreset"></select>
       </div>
+      <div class="{css.field} {css.ecField}">
+        <label class={css.fieldLabel} for="ecLevel">Error correction</label>
+        <select id="ecLevel"></select>
+      </div>
       <div class={css.moreWrap} bind:this={moreWrap}>
         <button class={css.moreButton} onclick={() => (moreOpen = !moreOpen)} aria-expanded={moreOpen} aria-controls="morePanel">
           More <span class="inline-block transition-transform duration-150" style:transform={moreOpen ? 'rotate(180deg)' : 'none'}>▾</span>
@@ -108,6 +112,7 @@
       </div>
       <button class={css.runButton} id="go" onclick={run}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg>Run the attack</button>
     </div>
+    <p class={css.ecNote} id="ecNote" aria-live="polite" hidden></p>
 
     <div class={css.facts}>
       <div><b>Public key</b> <span id="pubkey"></span></div>
@@ -222,6 +227,7 @@
               <li>V. Vedral, A. Barenco and A. Ekert, <i>Quantum networks for elementary arithmetic operations</i>, Physical Review A 54, 147 (1996). <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/quant-ph/9511018">arXiv:quant-ph/9511018</a>. This is the adder our full circuit is built from.</li>
               <li>P. Shor, <i>Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer</i>, SIAM Journal on Computing 26(5), 1997. <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/quant-ph/9508027">arXiv:quant-ph/9508027</a></li>
               <li>A. Fowler, M. Mariantoni, J. Martinis and A. Cleland, <i>Surface codes: Towards practical large-scale quantum computation</i>, Physical Review A 86, 032324 (2012). <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1208.0928">arXiv:1208.0928</a>. The surface code and its threshold of about 1%.</li>
+              <li>C. Gidney and M. Ekerå, <i>How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits</i>, Quantum 5, 433 (2021). <a class={css.sourceLink} target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1905.09749">arXiv:1905.09749</a>. The rule of thumb for the error correction setting: a logical qubit fails with chance about 0.1 × (p / 1%)<sup>(d+1)/2</sup> per round of checks, and an operation takes about d rounds.</li>
             </ol>
           </div>
         </div>
