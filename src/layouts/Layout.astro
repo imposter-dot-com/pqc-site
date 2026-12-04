@@ -1,11 +1,12 @@
 ---
-import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
+import Note from '../components/Note.astro';
 import { layoutStyles as css } from '../styles/layout.ts';
-interface Props { title: string; subtitle?: string; active?: string; bare?: boolean }
-const { title, subtitle = '', active = '', bare = false } = Astro.props;
-const links = [['/', 'Home'], ['/simulator', 'Shor simulator'], ['/encrypt', 'Encrypt a file'], ['/attack', 'Attack demo'], ['/benchmark', 'Benchmark']];
+// bare: the page draws its own rows (home), or its own title (simulator, with padded)
+interface Props { title: string; subtitle?: string; active?: string; bare?: boolean; padded?: boolean; note?: string }
+const { title, subtitle = '', active = '', bare = false, padded = false, note = '' } = Astro.props;
+const links = [['/simulator', 'Shor simulator'], ['/encrypt', 'Encrypt a file'], ['/attack', 'Attack demo'], ['/benchmark', 'Benchmark']];
 ---
 <!doctype html>
 <html lang="en">
@@ -15,15 +16,31 @@ const links = [['/', 'Home'], ['/simulator', 'Shor simulator'], ['/encrypt', 'En
     <title>{title} · Quantum Threats</title>
   </head>
   <body>
-    <nav class={css.nav}>
-      <span class={css.brand}>Quantum Threats</span>
-      {links.map(([href, label]) => (
-        <a href={href} class:list={[css.link, active === href ? css.linkOn : css.linkOff]}>{label}</a>
-      ))}
-    </nav>
-    <div class={css.wrap}>
-      {!bare && <header class="mb-[18px]"><h1 class={css.title}>{title}</h1>{subtitle && <p class={css.subtitle}>{subtitle}</p>}</header>}
-      <slot />
-    </div>
+    <header class={css.header}>
+      <nav class={css.nav}>
+        <a href="/" class={css.brand} aria-current={active === '/' ? 'page' : undefined}>Quantum Threats</a>
+        {links.map(([href, label]) => (
+          <a href={href} class:list={[css.link, active === href ? css.linkOn : css.linkOff]} aria-current={active === href ? 'page' : undefined}>{label}</a>
+        ))}
+      </nav>
+    </header>
+    <main>
+      <div class={css.bandRow} aria-hidden="true"><div class={css.band}></div></div>
+      {bare ? <slot /> : (
+        <Fragment>
+          {!padded && (
+            <div class={css.row}>
+              <div class={css.column}>
+                {note && <Note side="left">{note}</Note>}
+                <header class={css.head}><h1 class={css.title}>{title}</h1>{subtitle && <p class={css.subtitle}>{subtitle}</p>}</header>
+              </div>
+            </div>
+          )}
+          <div class={css.row}><div class:list={[css.column, css.wrap]}><slot /></div></div>
+        </Fragment>
+      )}
+      <div class={css.bandRow} aria-hidden="true"><div class={css.band}></div></div>
+    </main>
+    <footer class={css.footer}><span>Quantum Threats to Modern Cryptography</span><span>Everything runs in your browser. Nothing is uploaded.</span></footer>
   </body>
 </html>

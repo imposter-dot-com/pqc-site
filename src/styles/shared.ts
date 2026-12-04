@@ -5,14 +5,13 @@ import { tw } from './tw.ts';
 // the pieces that several entries below are built from
 const surface = tw(
   'rounded-card border border-line bg-panel',
-  'shadow-[0_1px_2px_rgba(16,24,40,.04)]',
   'transition-[opacity,filter,box-shadow,border-color] duration-300',
 );
 const flatButton = tw('border-0 bg-transparent hover:bg-transparent', 'text-muted');
 const selectedButton = tw(
   'border-0 bg-white hover:bg-white',
   'text-accent',
-  'shadow-[0_1px_3px_rgba(16,24,40,.12)]',
+  'shadow-[0_0_0_1px_var(--color-edge2)]',
 );
 // ---- buttons: one shape for the whole site ----
 // every button is built from these: the same corners, weight and icon gap, in two heights (40 px and 32 px).
@@ -31,7 +30,7 @@ export const buttonSize = {
 };
 const plainColours = tw('border border-edge2 bg-white text-ink hover:bg-panel2');
 const button = {
-  primary: tw(buttonShape, buttonSize.md, 'border border-accent bg-accent text-white hover:bg-accent hover:brightness-[1.07]'), // the main action: Run, Encrypt
+  primary: tw(buttonShape, buttonSize.md, 'border border-ink bg-ink text-white hover:bg-ink hover:opacity-85'), // the main action: Run, Encrypt
   secondary: tw(buttonShape, buttonSize.md, plainColours), // every other action
   small: tw(buttonShape, buttonSize.sm, plainColours),     // a small choice (presets)
   icon: tw(buttonShape, buttonSize.icon, plainColours),    // a single symbol (−, +)
@@ -84,7 +83,7 @@ export const shared = {
     'inline-block whitespace-nowrap',
     'px-2 py-px',
     'text-[13px]',
-    'rounded-full bg-good text-good-ink',
+    'rounded-md bg-good text-good-ink',
   ),
   closeBtn: tw(
     'absolute',
@@ -94,7 +93,7 @@ export const shared = {
   ), // the x of a pop-up (add top-* and right-*)
 
   // segmented switch ("Text message | File") and the tabs: the group, a button, and the selected button
-  seg: tw('inline-flex gap-1', 'p-1', 'rounded-[10px] border border-line bg-panel2'),
+  seg: tw('inline-flex gap-1', 'p-1', 'rounded-lg border border-line bg-panel2'),
   segBtn: tw(flatButton, 'px-3.5 py-[7px]'),
   segOn: tw(selectedButton, 'px-3.5 py-[7px]'),
   tab: tw(flatButton, 'px-3 py-[7px] text-[14px]'),

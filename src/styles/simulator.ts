@@ -10,10 +10,10 @@ const ease = 'ease-[cubic-bezier(0.16,1,0.3,1)]'; // the site's one easing curve
 export const simulatorStyles = {
   // ---- the page ----
   // one centred column; every section starts on the same left edge
-  page: tw('mx-auto flex max-w-[1200px] flex-col gap-12', 'pt-2'),
+  page: tw('flex flex-col gap-12'),
   // the title row, with "How it works" on the right
   header: tw('flex flex-wrap items-end justify-between gap-4'),
-  title: tw('m-0', 'text-[30px] leading-[1.15] font-bold tracking-[-.015em]'),
+  title: tw('m-0', 'text-[34px] leading-[1.15] font-bold tracking-[-.025em]'),
   subtitle: tw('mt-2 mb-0 max-w-[680px]', 'text-[16px] text-muted'),
   headerButton: shared.button.secondary,
 
@@ -41,7 +41,7 @@ export const simulatorStyles = {
     'ml-1 inline-flex items-center',
     'px-2.5 py-1',
     'text-[14px] font-semibold whitespace-nowrap',
-    'rounded-full border',
+    'rounded-md border',
   ),
   badgeGood: tw('border-good-line bg-good text-good-ink'),
   badgeBad: tw('border-warn-line bg-warn text-warn-ink'),
@@ -52,7 +52,7 @@ export const simulatorStyles = {
     'absolute top-[calc(100%+8px)] left-0 z-20 w-[380px] max-w-[calc(100vw-48px)]',
     'flex flex-col gap-1 px-5 pt-2 pb-4',
     card,
-    'shadow-[0_8px_24px_rgba(16,24,40,.12)]',
+    'shadow-[0_8px_30px_rgba(0,0,0,.1)]',
     'origin-top-left transition-[opacity,transform,visibility] duration-150',
     ease,
   ),
@@ -71,7 +71,7 @@ export const simulatorStyles = {
 
   // ---- the numbered sections ----
   section: tw('flex flex-col gap-4'),
-  sectionHead: tw('flex flex-col gap-1'),
+  sectionHead: tw('flex flex-col gap-1', '-mx-5 px-5 pb-4 sm:-mx-8 sm:px-8', 'border-b border-line'),
   sectionTitle: tw('m-0 flex items-baseline gap-3', 'text-[22px] font-bold tracking-[-.01em]'),
   sectionNum: tw('font-mono text-[16px] font-semibold text-accent'),
   sectionText: tw('m-0 max-w-[720px]', 'text-[16px] text-muted'),
@@ -131,7 +131,7 @@ export const simulatorStyles = {
   // the line under the open tab; it slides to the tab you click
   tabIndicator: tw(
     'pointer-events-none absolute bottom-0 h-0.5',
-    'rounded-full bg-accent',
+    'bg-ink',
     'transition-[left,width] duration-200',
     ease,
   ),
@@ -170,11 +170,11 @@ export const simulatorStyles = {
   explainerPopup: tw(
     'relative block overflow-auto',
     'max-h-full w-[min(760px,100%)] p-7',
-    'rounded-2xl bg-bg',
+    'rounded-card bg-bg',
   ),
   explainerTitle: tw('m-0 mb-4', 'text-[22px]'),
   explainerList: tw('flex list-none flex-col gap-3.5', 'm-0 mb-[18px] p-0'),
-  example: tw('mb-3.5 px-[18px] py-3.5', 'rounded-xl border border-line bg-white'),
+  example: tw('mb-3.5 px-[18px] py-3.5', 'rounded-card border border-line bg-white'),
   exampleChips: tw(
     'flex flex-wrap gap-2',
     'mt-2',

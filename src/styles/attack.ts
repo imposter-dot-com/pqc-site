@@ -24,11 +24,11 @@ export const attackStyles = {
   // extra space above the later acts
   actLater: tw('mt-[18px]'),
   // one step card
-  stepCard: tw('flex items-start gap-4', 'px-[22px] py-[18px]', 'rounded-xl border bg-panel'),
+  stepCard: tw('flex items-start gap-4', 'px-[22px] py-[18px]', 'rounded-card border bg-panel'),
   // the step you are on
-  stepCurrent: tw('border-accent shadow-[0_0_0_3px_var(--color-accent-ring)]'),
+  stepCurrent: tw('border-ink'),
   // the other steps
-  stepIdle: tw('border-line shadow-[0_1px_2px_rgba(16,24,40,.04)]'),
+  stepIdle: tw('border-line'),
   // a step that has not happened yet
   stepTodo: tw('opacity-45'),
   // the number (or tick) of a step
@@ -41,7 +41,7 @@ export const attackStyles = {
   // a finished step
   stepNumberDone: tw('bg-green'),
   // a step that is not finished
-  stepNumberOpen: tw('bg-accent'),
+  stepNumberOpen: tw('bg-ink'),
   // the key and message panel, with Start over
   setup: tw(
     shared.panel,

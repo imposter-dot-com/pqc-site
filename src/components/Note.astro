@@ -1,0 +1,10 @@
+---
+// a small slanted note in the margin of a frame row, with an arrow pointing at it
+import { layoutStyles as css } from '../styles/layout.ts';
+interface Props { side: 'left' | 'right' }
+const { side } = Astro.props;
+---
+<p class:list={[css.note, side === 'left' ? css.noteLeft : css.noteRight]} aria-hidden="true">
+  <slot />
+  <span class={css.noteArrow}>{side === 'left' ? '↘' : '↙'}</span>
+</p>

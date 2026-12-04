@@ -1,42 +1,35 @@
 // Styles for index.astro. Each line is one group of classes: layout, size and spacing, text, look, states.
 import { tw } from './tw.ts';
+import { shared } from './shared.ts';
 
 export const homeStyles = {
   // the heading block
-  hero: tw('mx-auto max-w-[760px] pt-10 pb-9', 'text-center'),
-  // the small pill above the title
-  eyebrow: tw(
-    'inline-block',
-    'mb-4 px-3 py-[5px]',
-    'text-[13px] font-semibold text-accent',
-    'rounded-full bg-accent-soft',
-  ),
+  hero: tw('px-5 py-14 sm:px-8 sm:py-20', 'text-center'),
   // the main title
-  title: tw('m-0 mb-3', 'text-[length:clamp(28px,4vw,42px)] leading-[1.12] tracking-[-.02em]'),
+  title: tw('mx-auto my-0 max-w-[18ch]', 'text-[40px] leading-[1.06] font-bold tracking-[-.03em] sm:text-[60px]'),
   // the sentence under the title
-  intro: tw('m-0', 'text-[17px] text-muted'),
-  // the four page cards
-  cards: tw('grid grid-cols-4 gap-6', 'max-[1200px]:grid-cols-2 max-[640px]:grid-cols-1'),
-  // one page card (a link)
-  card: tw(
-    'group flex flex-col',
-    'px-[22px] pt-5 pb-[22px]',
-    'text-ink no-underline',
-    'rounded-card border border-line bg-panel shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-[border-color,box-shadow] duration-150',
-    'hover:border-accent hover:shadow-[0_4px_14px_rgba(47,91,234,.12)]',
-  ),
-  // the grey box around a card picture
-  art: tw('mb-[18px] p-2.5', 'rounded-[10px] bg-panel2'),
+  intro: tw('mx-auto mt-5 mb-0 max-w-[54ch]', 'text-[18px] leading-7 text-muted'),
+  // the two buttons under it
+  actions: tw('mt-8 flex flex-wrap justify-center gap-3'),
+  start: tw(shared.button.primary, 'no-underline'),
+  second: tw(shared.button.secondary, 'no-underline'),
+  // the "What's inside (4)" heading row
+  heading: tw('m-0 px-5 py-4 sm:px-8', 'text-[34px] leading-tight font-bold tracking-[-.02em]', 'border-b border-line'),
+  count: tw('ml-1', 'text-[15px] font-normal text-muted'),
+  // the four page cells, divided by single lines
+  cards: tw('grid grid-cols-2 gap-px', 'bg-line', 'max-[760px]:grid-cols-1'),
+  // one page cell (a link)
+  card: tw('group flex flex-col', 'px-5 pt-5 pb-6 sm:px-8', 'bg-bg text-ink no-underline', 'transition-colors duration-100 hover:bg-white'),
+  // the box around a card picture
+  art: tw('mb-5 p-3', 'rounded-card border border-line bg-white'),
   // a card picture
-  artSvg: tw('block', 'h-auto w-full'),
-  // the title row of a card
-  cardHead: tw('flex items-center', 'mb-1.5'),
+  artSvg: tw('mx-auto block', 'h-auto w-full max-w-[440px]'),
   // a card title
-  cardTitle: tw('m-0', 'text-[18px]'),
+  cardTitle: tw('m-0 mb-1', 'text-[19px] font-bold'),
   // a card description
-  cardText: tw('flex-1', 'm-0', 'text-[15px] text-muted'),
+  cardText: tw('flex-1', 'm-0', 'text-[15px] leading-6 text-muted'),
   // the "Open ..." link of a card
-  cardLink: tw('mt-3.5', 'text-[15px] font-semibold text-accent', 'group-hover:underline'),
+  cardLink: tw('mt-4', 'text-[15px] font-bold text-ink', 'group-hover:underline group-hover:underline-offset-4'),
   // the line at the bottom
-  footnote: tw('mt-7 mb-0', 'text-center text-[14px] text-muted'),
+  footnote: tw('m-0 px-5 py-6 sm:px-8', 'text-center text-[14px] text-muted'),
 };

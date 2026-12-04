@@ -81,7 +81,7 @@ Both pages play the real run one step at a time, under the key and settings, wit
 - **Attack demo:** a strip of isometric blocks shows who in the story the step happens to, and the panel under it shows what that step computes.
 - The scenes are React (`src/components/lesson/`). The attack demo's stat cards use [Glow Card Grid](https://chanhdai.com/components/glow-card-grid) and the "working" text uses [Shimmering Text](https://chanhdai.com/components/shimmering-text), both installed from chanhdai.com with shadcn (`components.json`).
 - The real computation stays in the Svelte code (`src/lib/ui/simulator.ts`, `src/components/Attack.svelte`), which publishes each run to a small shared store (`src/lib/lesson/`) that the scenes read.
-- The site's font is Geist and Geist Mono, bundled locally with Fontsource.
+- The site's font is SF Pro Display in two weights (regular and bold), with Geist Mono for numbers. Apple's licence does not allow redistributing SF Pro, so it is not in git: if you may use it, add `sf-pro-display-regular.otf` and `sf-pro-display-bold.otf` to `public/fonts/`. Without them the system font is used.
 
 ## How Shor's algorithm breaks RSA, in five lines
 

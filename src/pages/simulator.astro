@@ -4,7 +4,7 @@ import Simulator from '../components/Simulator.svelte';
 import ShorScene from '../components/lesson/ShorScene.tsx';
 ---
 <!-- bare: the simulator draws its own header, so the title and "How it works" share one row -->
-<Layout title="Shor's algorithm simulator" active="/simulator" bare>
+<Layout title="Shor's algorithm simulator" active="/simulator" padded>
   <!-- the settings, charts and real simulation are Svelte; the step-by-step scene (React) goes in its slot -->
   <Simulator client:only="svelte"><ShorScene client:only="react" /></Simulator>
 </Layout>
