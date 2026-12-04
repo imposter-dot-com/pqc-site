@@ -24,3 +24,6 @@ python/.venv/
 __pycache__/
 .pytest_cache/
 .playwright-mcp/
+
+# Apple's SF Pro: licensed, not ours to redistribute (see README)
+public/fonts/

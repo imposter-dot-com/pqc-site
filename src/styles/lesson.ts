@@ -11,7 +11,7 @@ export const lessonStyles = {
     'relative',
     'rounded-card px-6 py-[22px] max-[700px]:p-3',
     'border border-(--ls-card-line) bg-(--ls-bg) text-(--ls-ink)',
-    'shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors duration-300',
+    'transition-colors duration-300',
   ),
   // the title row
   head: tw('flex flex-wrap items-start justify-between gap-3', 'mb-4'),
@@ -42,7 +42,7 @@ export const lessonStyles = {
     '[clip-path:inset(0_round_var(--card-radius))]',
   ),
   // the strip of blocks that shows where in the circuit we are
-  strip: tw('relative w-full overflow-hidden', 'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  strip: tw('relative w-full overflow-hidden', 'rounded-card bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
   stripSvg: tw('relative block h-auto w-full'),
   overlay: tw('pointer-events-none absolute inset-0'),
   at: tw('absolute -translate-x-1/2 -translate-y-1/2'),
@@ -51,7 +51,7 @@ export const lessonStyles = {
   // the big panel that shows what this step actually does
   stage: tw(
     'relative mt-3 min-h-[340px] overflow-hidden',
-    'rounded-[12px] px-6 py-5 max-[700px]:px-3',
+    'rounded-card px-6 py-5 max-[700px]:px-3',
     'bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
   ),
   // where the step runs ("Step 4 of 9 · Quantum computer")
@@ -64,7 +64,7 @@ export const lessonStyles = {
     'min-[1000px]:h-[calc(100svh-2rem)] min-[1000px]:min-h-[620px]',
     'rounded-card px-5 py-4 max-[700px]:p-3',
     'border border-(--ls-card-line) bg-(--ls-bg) text-(--ls-ink)',
-    'shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors duration-300',
+    'transition-colors duration-300',
   ),
   // focus mode: the page behind dims and blurs, and the scene floats above it (its place is set in ShorScene.tsx)
   focusBackdrop: tw(
@@ -84,7 +84,7 @@ export const lessonStyles = {
   // the circuit with its playhead
   track: tw(
     'relative h-[156px] w-full flex-none overflow-x-auto overflow-y-hidden',
-    'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
+    'rounded-card bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
   ),
   // the track and its two "inside the gates" buttons, which open a panel over the chart
   trackWrap: tw('relative flex flex-none flex-col gap-2'),
@@ -101,20 +101,20 @@ export const lessonStyles = {
     'absolute inset-x-0 top-full z-10 mt-2 overflow-auto',
     'max-h-[min(480px,60svh)] p-4',
     'flex flex-col gap-3 text-[14px] leading-[1.6] text-(--ls-muted)',
-    'rounded-[12px] bg-(--ls-card) shadow-lg ring-1 ring-(--ls-card-line)',
+    'rounded-card bg-(--ls-card) shadow-lg ring-1 ring-(--ls-card-line)',
     '[&_p]:m-0 [&_svg]:block [&_svg]:max-w-none [&_svg]:shrink-0 [&_svg]:rounded-lg [&_svg]:bg-white',
   ),
   // the counting register chart, and the panel next to it in the last steps
   chartArea: tw('grid min-h-[260px] flex-1 gap-3', 'max-[900px]:grid-cols-1!'),
   chartPanel: tw(
     'relative min-h-[260px] min-w-0 overflow-hidden',
-    'rounded-[12px] bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
+    'rounded-card bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
   ),
   chartNote: tw('absolute top-3 right-4 left-4 z-1', 'text-[14px] text-(--ls-ink)'),
   goal: tw('absolute inset-0 flex flex-col items-center justify-center gap-2.5', 'px-6 text-center'),
   side: tw(
     'min-w-0 overflow-y-auto',
-    'rounded-[12px] px-4 py-3.5',
+    'rounded-card px-4 py-3.5',
     'bg-(--ls-scene) ring-1 ring-(--ls-card-line)',
   ),
   sideTitle: tw('m-0 mb-2.5', 'text-[14px] font-semibold text-(--ls-ink)'),
@@ -176,7 +176,7 @@ export const lessonStyles = {
   primary: tw(
     buttonShape,
     buttonSize.md,
-    'border border-(--ls-accent) bg-(--ls-accent) text-(--ls-accent-ink) hover:bg-(--ls-accent) hover:brightness-110',
+    'border border-(--ls-ink) bg-(--ls-ink) text-(--ls-bg) hover:bg-(--ls-ink) hover:opacity-85',
   ),
   // the player: back, play / pause, next, end and speed in one 40 px box, like a video player
   player: tw(
@@ -200,7 +200,7 @@ export const lessonStyles = {
   ),
   playerDivider: tw('mx-1 h-5 w-px', 'bg-(--ls-btn-line)'),
   // the step timeline at the bottom
-  timeline: tw('mt-4 rounded-[12px] px-4 pt-3 pb-2', 'bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
+  timeline: tw('mt-4 rounded-card px-4 pt-3 pb-2', 'bg-(--ls-scene) ring-1 ring-(--ls-card-line)'),
   timelineHead: tw('mb-2 flex justify-between', 'text-[13px] font-medium text-(--ls-muted)'),
   steps: tw('relative grid'),
   stepLine: tw('absolute top-[14px] h-[2px]', 'bg-(--ls-line)'),

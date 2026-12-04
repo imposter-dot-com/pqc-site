@@ -6,7 +6,7 @@ export const benchmarkStyles = {
   // the whole page
   page: tw('flex flex-col gap-8'),
   // the title of each section: larger, with a line under it
-  sectionTitle: tw('m-0 pb-3', 'text-[21px] font-semibold text-ink', 'border-b-2 border-line'),
+  sectionTitle: tw('m-0 pb-3', 'text-[21px] font-semibold text-ink', 'border-b border-line'),
   // sizes on the left, the run panel on the right
   top: tw('grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-6', 'max-[1000px]:grid-cols-1'),
   // the size bars: one group per scheme
@@ -68,7 +68,7 @@ export const benchmarkStyles = {
   num: tw('font-mono tabular-nums'),
   // one box per measurement (bytes, time), stacked
   metricList: tw('flex flex-col gap-4'),
-  metricBox: tw('flex flex-col gap-4', 'p-5', 'rounded-xl border border-line bg-sunken'),
+  metricBox: tw('flex flex-col gap-4', 'p-5', 'rounded-card border border-line bg-sunken'),
   // the box title on the left, the result at a glance on the right
   metricHead: tw('flex flex-wrap items-baseline justify-between gap-3', 'pb-3', 'border-b border-line'),
   metricTitle: tw('m-0', 'text-[17px] font-semibold'),
@@ -86,7 +86,7 @@ export const benchmarkStyles = {
   segHybrid: tw('h-full rounded-[4px] bg-accent'),
   // the three takeaway cards
   summaryGrid: tw('grid grid-cols-3 gap-4', 'max-[900px]:grid-cols-1'),
-  summaryCard: tw('flex flex-col gap-2', 'px-5 py-4', 'rounded-xl bg-panel2'),
+  summaryCard: tw('flex flex-col gap-2', 'px-5 py-4', 'rounded-card bg-panel2'),
   summaryLead: tw('m-0', 'text-[17px] leading-[1.5] text-ink'),
   summaryQuestion: tw('text-[15px] leading-[1.4] font-semibold text-ink'),
   summaryFigure: tw('text-[22px] leading-[1.25] font-semibold text-accent tabular-nums'),

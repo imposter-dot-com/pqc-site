@@ -24,7 +24,7 @@ const BAND_W = 880;      // the boxes under the circuit
 // unscoped, "text{fill:...}" once turned every svg label on the page dark, including white text on coloured gates
 const STYLE =
   '<style>' +
-  '.qc text{font:15px "Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1c2230}' +
+  '.qc text{font:15px "PQC SF",-apple-system,system-ui,sans-serif;fill:#1c2230}' +
   '.qc .lab{fill:#4a5468;font-size:14px}' +
   '.qc .sm{fill:#4a5468;font-size:13px}' +
   '.qc .w{stroke:#8d96a6;stroke-width:1.4}' +

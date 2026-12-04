@@ -37,12 +37,12 @@ export const vizStyles = {
   // numbers inside a box
   mono: tw('font-mono text-[13px] font-medium'),
   // a diagram laid out in a row
-  row: tw('flex flex-wrap items-center gap-2.5', 'px-[18px] py-4', 'rounded-xl border border-line bg-sunken'),
+  row: tw('flex flex-wrap items-center gap-2.5', 'px-[18px] py-4', 'rounded-card border border-line bg-sunken'),
   // a diagram laid out in a column
   column: tw(
     'flex flex-col flex-wrap items-stretch gap-2.5',
     'px-[18px] py-4',
-    'rounded-xl border border-line bg-sunken',
+    'rounded-card border border-line bg-sunken',
   ),
   // an arrow between two boxes
   arrow: tw('inline-flex flex-col items-center', 'text-[18px] leading-[1.1] text-muted'),

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Attack from '../components/Attack.svelte';
 import AttackScene from '../components/lesson/AttackScene.tsx';
 ---
-<Layout title="Attack demo" subtitle="Follow one file through two attacks. First it is protected by RSA and Shor breaks it. Then we upgrade to ML-KEM and Shor fails." active="/attack">
+<Layout title="Attack demo" subtitle="Follow one file through two attacks. First it is protected by RSA and Shor breaks it. Then we upgrade to ML-KEM and Shor fails." active="/attack" note="one file, two attacks">
   <!-- the real computations and step cards are Svelte; the step-by-step scene (React) goes in its slot, under the setup -->
   <Attack client:only="svelte"><AttackScene client:only="react" /></Attack>
 </Layout>

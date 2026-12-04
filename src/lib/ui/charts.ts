@@ -10,7 +10,7 @@ import type { ChartConfiguration, Plugin } from 'chart.js';
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, SubTitle, Tooltip);
 
 // the look shared by every chart
-Chart.defaults.font.family = '"Geist Variable","Helvetica Neue",Helvetica,Arial,sans-serif';
+Chart.defaults.font.family = '"PQC SF",-apple-system,"SF Pro Display",system-ui,"Segoe UI",sans-serif';
 Chart.defaults.font.size = 13;
 Chart.defaults.color = '#4a5468';
 
