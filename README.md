@@ -206,3 +206,7 @@ docs/               developer notes and the screenshots above
 ## Why it matters
 
 Encrypted data can be recorded today and decrypted later, once a quantum computer exists. This is often called "harvest now, decrypt later", and it is why moving to post-quantum encryption such as ML-KEM matters now.
+
+## AI acknowledgment
+
+See [`AI_ACKNOWLEDGMENT.md`](AI_ACKNOWLEDGMENT.md) for which parts of the code were AI-assisted or AI-generated.

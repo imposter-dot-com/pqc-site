@@ -24,8 +24,9 @@
     { op: 'encaps', name: 'Encapsulate', cls: css.segEncaps },
     { op: 'decaps', name: 'Decapsulate', cls: css.segDecaps },
   ];
-  // published full TLS 1.3 handshakes on OpenSSL 3.5.5 (Red Sift, "ML-KEM in TLS handshakes", September 2026),
-  // as quoted in the project's research notes. both rows use an ECDSA-256 certificate; time = client CPU + server CPU
+  // published full TLS 1.3 handshakes on OpenSSL 3.5.5 (Red Sift, "A closer look at the performance of ML-KEM",
+  // Ivan Ristic, 1 September 2026, https://redsift.com/blog/post-quantum-mlkem-performance). checked against the
+  // article's size and CPU tables. both rows use an ECDSA-256 certificate; time = client CPU + server CPU
   const PUBLISHED = {
     before: { bytes: 1258, client: 0.252, server: 0.198 }, // ECDSA-256 + X25519
     after: { bytes: 3522, client: 0.326, server: 0.240 },  // ECDSA-256 + X25519MLKEM768
@@ -212,7 +213,7 @@
       ]}
       <section class={shared.flowPanel}>
         <h2 class={css.sectionTitle}>Compared with published measurements</h2>
-        <p class={shared.caption}>Red Sift measured full TLS 1.3 handshakes (how HTTPS connections start) in OpenSSL 3.5.5, September 2026. Their handshake also carries a certificate, so their grey bars are longer. Compare the blue parts: what adding ML-KEM-768 to X25519 costs.</p>
+        <p class={shared.caption}>Red Sift measured full TLS 1.3 handshakes (how HTTPS connections start) in OpenSSL 3.5.5, September 2026 (<a href="https://redsift.com/blog/post-quantum-mlkem-performance" target="_blank" rel="noopener noreferrer">source</a>). Their handshake also carries a certificate, so their grey bars are longer. Compare the blue parts: what adding ML-KEM-768 to X25519 costs.</p>
         <div class={css.metricList}>
           {#each groups as g}
             {@const top = Math.max(...g.rows.map(r => Math.max(r.before, r.after)))}
